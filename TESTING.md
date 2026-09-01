@@ -76,12 +76,32 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 3. Aynı görevi (aynı metin, farklı büyük/küçük harf) tekrar aç — sonucun **anında** geldiğini
    doğrula (önbellekten geliyor, `adb logcat -s FocusAssist/TaskBreakdownRepository:D` sessiz kalmalı,
    ikinci seferde provider çağrısı olmamalı).
-4. Gerçek bir Anthropic API anahtarı ekledikten sonra (README → "AI Görev Parçalama" bölümü):
+4. Gerçek bir bulut API anahtarı ekledikten sonra (README → "AI Görev Parçalama" bölümü — şu an
+   aktif sağlayıcı **Gemini**, bkz. `data/remote/CloudProviderConfig.kt` → `ACTIVE_CLOUD_PROVIDER`):
    uygulamayı yeniden derleyip kur, önbelleği temizlemek için farklı/yeni bir görev metniyle
    "Adımlara böl"ü dene — etiketin **"Bulut önerisi"** olması ve adımların LLM'in ürettiği, şablon
    metinlerinden farklı, göreve özel adımlar olması beklenir.
 5. Anahtar yanlış/geçersizse: hata mesajı GÖRÜLMEMELİ, sessizce "Çevrimdışı öneri"ye düşmeli —
-   `adb logcat -s FocusAssist/TaskBreakdownRepository:W` ile gerçek nedeni (HTTP 401 vb.) gör.
+   `adb logcat -s FocusAssist/TaskBreakdownRepository:W` ile gerçek nedeni (HTTP 401/429 vb.) gör.
+
+### 6.1 Gerçek Gemini API anahtarıyla doğrulama (bu oturumda test EDİLEMEDİ — sahte HTTP yanıtlarıyla unit test edildi, bkz. `GeminiTaskBreakdownProviderTest`)
+
+1. https://aistudio.google.com adresinden ücretsiz bir API anahtarı al.
+2. `local.properties`'e `gemini.api.key=AIza...` ekle, `./gradlew installDebug`.
+3. Önbellekte olmayan bir görev metniyle "Adımlara böl"ü dene: 3-4 saniye içinde **"Bulut önerisi"**
+   etiketiyle göreve özel (şablon metinlerinden BELİRGİN şekilde farklı) mikro adımlar gelmeli.
+4. `adb logcat -s FocusAssist/TaskBreakdownRepository:D` ile ilk seferde provider'ın çağrıldığını,
+   aynı görevi tekrar açtığında (`:D` sessiz kalmalı) önbellekten geldiğini doğrula.
+5. Anahtarı geçersiz bir değerle değiştirip tekrar dene: hata GÖRÜNMEMELİ, "Çevrimdışı öneri"ye
+   sessizce düşmeli — `adb logcat -s FocusAssist/TaskBreakdownRepository:W` ile HTTP 401 gördüğünü
+   doğrula.
+6. Art arda birkaç farklı görevle hızlıca dene (ücretsiz katmanın dakika başı istek limitine
+   yaklaşmak için) — bir HTTP 429 (rate limit) alırsan aynı şekilde sessizce yerel motora düşmeli,
+   `parseSteps`'in bu senaryoyu unit testte doğruladığı gibi (bkz. `GeminiTaskBreakdownProviderTest`
+   → "breakDown throws on HTTP 429 rate limit").
+7. Claude'a geri dönmek istersen: `data/remote/CloudProviderConfig.kt` → `ACTIVE_CLOUD_PROVIDER`'ı
+   `CloudProviderType.CLAUDE` yap, `local.properties`'e `anthropic.api.key` ekle, yeniden derle — bu
+   adımların hepsi Claude için de (henüz hiç test edilmemiş olsa da) aynı şekilde geçerli.
 
 ## 7. Dikkat Dağınıklığı Ajanı (Faz 3)
 
@@ -243,7 +263,7 @@ uca test etmeni sağlıyor (Play Billing'e hiç dokunmuyor, sahte).
 - Polling aralığı sabit 3sn, bilinçli olarak değiştirilmedi (bkz. CLAUDE.md "Bekleyen Kararlar" —
   fiziksel cihaz testi sonucuna göre gözden geçirilecek).
 - Emulator'de `UsageStatsManager` olayları bazen gecikmeli/tutarsız gelebilir — mümkünse fiziksel cihazda test et.
-- `ClaudeTaskBreakdownProvider` bu geliştirme oturumunda gerçek bir API anahtarıyla hiç test edilmedi (bkz. CLAUDE.md Faz 2 notları). İlk denemede beklenmedik bir hata alırsan `parseSteps` fonksiyonundaki JSON çıkarma mantığını kontrol et.
+- `ClaudeTaskBreakdownProvider` bu geliştirme oturumunda gerçek bir API anahtarıyla hiç test edilmedi (bkz. CLAUDE.md Faz 2 notları). İlk denemede beklenmedik bir hata alırsan `parseSteps` fonksiyonundaki JSON çıkarma mantığını kontrol et. **Not (2026-09-02)**: şu an aktif sağlayıcı bu değil, `GeminiTaskBreakdownProvider` (bkz. § 6.1 ve CLAUDE.md "Yeni Kararlar") — Claude'un kendisi hâlâ hiç test edilmedi, sadece devre dışı.
 - `FocusViewModel`, "odak modu aktif mi" durumunu sadece Room'daki açık bir `FocusSession` satırı olup olmadığına bakarak belirliyor — gerçek `FocusMonitorService`'in çalışıp çalışmadığını değil. Uygulama işlemi (process) servis çalışırken sistem tarafından öldürülürse UI "aktif" göstermeye devam edebilir ama bildirim gelmeyebilir. v1 spike için kabul edilebilir bir sınırlama; gerçek cihazda uzun süreli testte bu senaryoya dikkat et.
 - Faz 3'ün "Göreve dön" aksiyonu `FLAG_ACTIVITY_NEW_TASK/CLEAR_TOP` ile MainActivity'yi açıyor; bazı OEM'lerin agresif arka plan kısıtlamalarında (ör. bazı Xiaomi/Huawei cihazları) davranış farklı olabilir — test ederken not al.
 - Faz 5: gerçek RevenueCat/Play Billing akışı (deneme başlatma, gerçek fiyatlar, sandbox satın alma) bu oturumda hiç test EDİLEMEDİ — gerçek anahtar/ürünler yok. `FakeSubscriptionRepository` ile tüm UI akışı (paywall, entitlement gating, ayarlar) doğrulandı ama gerçek Play Billing entegrasyonu (`RevenueCatSubscriptionRepository`) sadece kod incelemesiyle doğru olduğu düşünülüyor, çalıştırılarak doğrulanmadı.

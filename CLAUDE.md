@@ -118,7 +118,7 @@ KASITLI OLARAK dokunulmadı/istenmedi — amaç, bu bilgiler eklendiğinde tek y
   ~1545ms), hepsi beklenen aralıkta — bkz. TESTING.md "Otomatik Test Sonuçları" GÖREV 2. 8-10sn'ye
   çıkarmayı gerektiren kötü bir sonuç YOK, 3sn'de kalması kararı bu veriyle doğrulandı. (Pil tüketimi
   hâlâ gerçek anlamda ölçülemedi — cihaz USB'ye bağlıyken şarj olduğu için o kısım açık kaldı.)
-- ClaudeTaskBreakdownProvider gerçek bir API anahtarıyla hiç test edilmedi (bkz. yukarıdaki Faz 2 notu). Gerçek anahtar eklendiğinde istek/yanıt formatının Anthropic Messages API ile uyumlu olduğu doğrulanmalı; ilk denemede hata alınırsa önce `parseSteps` içindeki JSON çıkarma mantığı (Claude'un yanıtı beklenenden farklı bir formatta sarmalaması ihtimaline karşı) kontrol edilmeli.
+- ClaudeTaskBreakdownProvider gerçek bir API anahtarıyla hiç test edilmedi (bkz. yukarıdaki Faz 2 notu). Gerçek anahtar eklendiğinde istek/yanıt formatının Anthropic Messages API ile uyumlu olduğu doğrulanmalı; ilk denemede hata alınırsa önce `parseSteps` içindeki JSON çıkarma mantığı (Claude'un yanıtı beklenenden farklı bir formatta sarmalaması ihtimaline karşı) kontrol edilmeli. **Bu madde hâlâ geçerli — Claude'a DOKUNULMADI.** 2026-09-02'de ona PARALEL bir `GeminiTaskBreakdownProvider` eklendi ve şu an aktif sağlayıcı Gemini (bkz. aşağıdaki yeni bölüm) — Claude'un kendisi test edilmeden kalmaya devam ediyor, sadece şu an aktif olan sağlayıcı o değil.
 - FocusViewModel'deki "izleniyor mu" göstergesi gerçek FocusMonitorService durumunu değil, Room'daki
   açık FocusSession satırını (kaydedilmiş bir bayrağı) okuyor. **2026-09-02 fiziksel cihaz testinde
   bunun en tehlikeli somut sonucu bulundu ve DÜZELTİLDİ**: process öldürülüp yeniden açıldığında
@@ -162,3 +162,46 @@ değişikliği gerektiren kararlar özetleniyor.
 - Pil tüketimi ölçümü bu oturumda da (Faz 0'daki gibi) güvenilir şekilde YAPILAMADI — adb için cihaz
   USB'ye bağlı kalmak zorunda, bu da şarj oluyor olması demek (yüzde 10dk'da %96→%97 çıktı). Gerçek
   ölçüm kablosuz adb veya kullanıcının kabloyu çıkararak yapacağı manuel 1 saatlik testle mümkün.
+
+### 2026-09-02 — Gemini paralel sağlayıcı ekleme (otonom oturum)
+Amaç: ücretsiz/kartsız bir sağlayıcıyla TÜM AI görev parçalama akışını (network → JSON parse →
+cache → UI → fallback) maliyetsiz uçtan uca doğrulayabilmek. `ClaudeTaskBreakdownProvider`'a hiç
+DOKUNULMADI — yeni, PARALEL bir implementasyon eklendi.
+- **`data/remote/CloudProviderConfig.kt` — sağlayıcı seçimi TEK bir yerden kontrol ediliyor**:
+  `CloudProviderType` enum'u (`CLAUDE`/`GEMINI`) + `ACTIVE_CLOUD_PROVIDER` tek bir `val`. Değiştirmek
+  (ör. Claude'a geri dönmek) SADECE bu değeri değiştirmek. Gerçek instance oluşturma mantığı saf
+  Kotlin `CloudProviderFactory.create()`'e ayrıldı ki `FocusAssistApplication`'a (Android'e bağımlı,
+  unit test edilemeyen) dokunmadan test edilebilsin — bkz. `CloudProviderConfigTest`.
+- **`ACTIVE_CLOUD_PROVIDER` şu an `GEMINI`** — nedeni: ücretsiz, süresiz, kredi kartı gerektirmiyor,
+  bu yüzden test/doğrulama amaçlı en düşük sürtünmeli seçenek. **Bu SADECE geçici bir doğrulama
+  kararı, kalıcı bir production kararı DEĞİL.** Gemini'nin ücretsiz katmanında Google'ın
+  girdi/çıktıyı model geliştirmek için kullanabildiği biliniyor (Anthropic'in ücretli API'sinde
+  bu varsayılan olarak YAPILMIYOR) — bu, projenin "gizlilik-öncelikli" konumlandırmasıyla (bkz.
+  `docs/privacy-policy-draft.md`, "hesapsız, yerel-öncelikli") tam örtüşmüyor. Gerçek kullanıcı
+  verisiyle (görev başlıkları) kalıcı bir production kararı verilmeden önce bu husus AYRICA, bilinçli
+  olarak değerlendirilmeli — muhtemelen ücretli/veri-kullanılmayan bir Gemini katmanına geçmek ya da
+  Claude'a dönmek gerekecek. v1 lansmanından önce netleştirilmesi gereken bir TODO.
+- **`GeminiTaskBreakdownProvider`** (`data/remote/gemini/`): `gemini-2.5-flash-lite` modeli (ücretsiz
+  katmanda en yüksek dakika başı istek limiti, Claude Haiku'nun buradaki rolüyle aynı gerekçe).
+  Anthropic'in Messages API yanıt şeklinden (`content[].text`) FARKLI bir format kullanıyor —
+  `candidates[0].content.parts[0].text` içine gömülü serbest metin, doğrudan kopyalanmadı. Kimlik
+  doğrulama `x-goog-api-key` header'ıyla (URL query param'da DEĞİL — anahtarın loglara/URL geçmişine
+  sızma riskini azaltmak için). `generationConfig.responseMimeType = "application/json"` istendi ama
+  yine de Claude'daki gibi savunmacı '{'/'}' arama mantığı korundu (ücretsiz katmandaki modelin bunu
+  her zaman tam uygulayacağı garanti değil).
+- **`BuildConfig.GEMINI_API_KEY` — Anthropic/RevenueCat/keystore ile AYNI güvenli desen**:
+  `local.properties` → `gemini.api.key=...` → `BuildConfig`. Asla kaynağa/git'e gömülmez.
+- **Cache (`TaskBreakdownCache`) ve yerel kural motoru fallback'i HİÇ DEĞİŞMEDİ** — provider-agnostic
+  tasarım doğrulandı, `TaskBreakdownRepository`'ye tek satır dokunulmadı. UI'daki "Bulut önerisi"
+  etiketi de provider-agnostic kalmaya devam ediyor (kontrol edildi, zaten `BreakdownSource` enum'una
+  bakıyordu, hangi sağlayıcı olduğunu hiç bilmiyor).
+- **Test edilemeyen bir altyapı sorunu çözüldü (yan fayda)**: `org.json` Android'in kendi stub'ı
+  olduğu için (bkz. Faz 2 notu) `ClaudeTaskBreakdownProvider`'ın JSON parse mantığı hiçbir zaman unit
+  test edilememişti. `GeminiTaskBreakdownProviderTest`'in gerçek parse mantığını test edebilmesi için
+  test classpath'ine json.org'un GERÇEK referans implementasyonu (`testImplementation`, ana koda
+  etkisi yok) eklendi — bu artık Claude'un parse mantığını da test edilebilir kılıyor ama bu görev
+  kapsamında Claude'a dokunulmadığı için ona test YAZILMADI.
+- Gerçek bir Gemini API anahtarı olmadığı için bulut çağrısı bu oturumda uçtan uca test EDİLEMEDİ —
+  sahte (network'süz) HTTP yanıtlarıyla `breakDown`/`parseSteps` unit test edildi (11 test: başarılı
+  parse, markdown/prose sarmalı yanıt, eksik `candidates`/`parts`, boş `steps`, bozuk JSON, HTTP
+  401/429). Gerçek anahtar eklendiğinde doğrulanması gereken adım TESTING.md'ye eklendi.

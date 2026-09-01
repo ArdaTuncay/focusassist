@@ -147,12 +147,24 @@ Bir görevin yanındaki "Adımlara böl" (✨) düğmesi `TaskBreakdownProvider`
 
 1. Önce Room'daki `task_breakdown_cache` tablosuna bakılır (aynı görev daha önce sorulduysa API'ye
    hiç gidilmez).
-2. Önbellekte yoksa ve gerçek bir Anthropic API anahtarı yapılandırılmışsa `ClaudeTaskBreakdownProvider`
-   (Anthropic Messages API, `claude-haiku-4-5-20251001` modeli) denenir.
+2. Önbellekte yoksa ve aktif bulut sağlayıcının (`data/remote/CloudProviderConfig.kt` →
+   `ACTIVE_CLOUD_PROVIDER`) gerçek bir API anahtarı yapılandırılmışsa o sağlayıcı denenir.
 3. Anahtar yoksa VEYA bulut çağrısı herhangi bir sebeple başarısız olursa (ağ hatası, timeout,
    geçersiz anahtar) **sessizce** `LocalRuleBreakdownProvider`'a (anahtar kelime tabanlı, 6 kategorili
    offline şablon motoru) düşülür — kullanıcıya hata mesajı gösterilmez, sadece sonucun altında nötr
-   bir "Bulut önerisi" / "Çevrimdışı öneri" etiketi görünür.
+   bir "Bulut önerisi" / "Çevrimdışı öneri" etiketi görünür (hangi sağlayıcı olduğu UI'da HİÇ
+   gösterilmez, kasıtlı — kullanıcı için önemli olan bulut/yerel ayrımı).
+
+### İki bulut sağlayıcı var — hangisi aktif?
+
+- **`ClaudeTaskBreakdownProvider`** (Anthropic Messages API, `claude-haiku-4-5-20251001`).
+- **`GeminiTaskBreakdownProvider`** (Google Gemini API, `gemini-2.5-flash-lite`) — **şu an aktif olan
+  bu**, ücretsiz/kartsız doğrulama amacıyla seçildi (bkz. CLAUDE.md "Yeni Kararlar" — gizlilik notu
+  dahil, kalıcı bir production kararı DEĞİL).
+
+Hangisinin aktif olduğunu değiştirmek **tek satırlık bir değişiklik**:
+`data/remote/CloudProviderConfig.kt` içindeki `ACTIVE_CLOUD_PROVIDER` değerini
+`CloudProviderType.CLAUDE` veya `CloudProviderType.GEMINI` yap.
 
 ### Gerçek Anthropic API anahtarını nereye koyacaksın
 
@@ -165,12 +177,32 @@ kod tarafında hazır — anahtarı **kaynağa yazma**:
    anthropic.api.key=sk-ant-...
    ```
 3. Anahtar `app/build.gradle.kts` tarafından okunup `BuildConfig.ANTHROPIC_API_KEY` olarak enjekte
+   ediliyor.
+4. `ACTIVE_CLOUD_PROVIDER`'ı `CloudProviderType.CLAUDE` yapmadıkça bu anahtar kullanılmaz (şu an
+   Gemini aktif). **Bu oturumda gerçek bir anahtar olmadığı için bulut çağrısı hiç test edilmedi** —
+   Anthropic'e geri dönersen aynı doğrulama adımını (aşağıdaki Gemini bölümündekiyle aynı mantık)
+   uygula.
+
+### TODO: Gerçek Gemini API anahtarını nereye koyacaksın
+
+`app/src/main/java/com/ardatuncay/focusassist/data/remote/gemini/GeminiTaskBreakdownProvider.kt`
+kod tarafında hazır ve şu an aktif sağlayıcı — anahtarı **kaynağa yazma**:
+
+1. **https://aistudio.google.com adresinden ücretsiz bir API anahtarı al** (kredi kartı gerekmiyor,
+   "Get API key" düğmesi).
+2. `local.properties` dosyasını aç (gitignore'da, commit edilmez), şu satırı doldur:
+   ```properties
+   gemini.api.key=AIza...
+   ```
+3. Anahtar `app/build.gradle.kts` tarafından okunup `BuildConfig.GEMINI_API_KEY` olarak enjekte
    ediliyor. Boş bırakılırsa uygulama otomatik olarak yerel kural motorunu kullanır — hiçbir kod
    değişikliği gerekmez.
-4. **Bu oturumda gerçek bir anahtar olmadığı için bulut çağrısı hiç test edilmedi.** Anahtarı
-   ekledikten sonra bir görev üzerinde "Adımlara böl"ü deneyip sonucun altındaki etiketin "Bulut
-   önerisi" olduğunu doğrula — "Çevrimdışı öneri" görürsen `adb logcat -s
-   FocusAssist/TaskBreakdownRepository:W` ile hatayı incele.
+4. **Bu oturumda gerçek bir anahtar olmadığı için bulut çağrısı hiç uçtan uca test edilmedi** —
+   sadece sahte (mock) HTTP yanıtlarıyla `parseSteps`/`breakDown` mantığı unit test edildi (bkz.
+   `GeminiTaskBreakdownProviderTest`). Anahtarı ekledikten sonra bir görev üzerinde "Adımlara böl"ü
+   deneyip sonucun altındaki etiketin "Bulut önerisi" olduğunu doğrula — "Çevrimdışı öneri" görürsen
+   `adb logcat -s FocusAssist/TaskBreakdownRepository:W` ile hatayı incele. Detaylı adımlar
+   TESTING.md'de.
 
 ## Dikkat Dağınıklığı Ajanı (Faz 3)
 
