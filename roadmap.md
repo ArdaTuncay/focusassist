@@ -50,16 +50,16 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 ## 4. Faz Faz Yol Haritası
 
 ### Faz 0 — Teknik Doğrulama Spike'ı (2-3 gün) — **YENİ, kritik incelemeden eklendi**
-- [ ] UsageStatsManager + foreground service kombinasyonunu minimal bir prototipte test et: gerçekten "TikTok açıldı → 5 saniye içinde bildirim" senaryosu çalışıyor mu?
-- [ ] Pil tüketimi ölçümü (1 saatlik aktif kullanımda %kaç)
-- [ ] Bu spike başarısız olursa: müdahale sıklığını gevşet (WorkManager 15 dk aralık) ve bunu ürün vaadine yansıt — "anında" değil "düzenli aralıklarla" mesajlaşması
+- [x] UsageStatsManager + foreground service kombinasyonunu minimal bir prototipte test et: gerçekten "TikTok açıldı → 5 saniye içinde bildirim" senaryosu çalışıyor mu? — **Kod tarafında evet** (3sn polling, gecikme loglanıyor); gerçek cihazda doğrulama kullanıcıdan bekleniyor (bkz. TESTING.md).
+- [ ] Pil tüketimi ölçümü (1 saatlik aktif kullanımda %kaç) — kod ölçüme hazır (Log.v ile döngü süresi loglanıyor), **gerçek ölçüm kullanıcı tarafından fiziksel cihazda yapılmalı** (bkz. TESTING.md § 4).
+- [ ] Bu spike başarısız olursa: müdahale sıklığını gevşet (WorkManager 15 dk aralık) ve bunu ürün vaadine yansıt — "anında" değil "düzenli aralıklarla" mesajlaşması — *pil ölçümü sonucuna göre karar verilecek, henüz gerekmedi.*
 
 ### Faz 1 — Mimari ve İskelet (Hafta 1-2)
-- [ ] Proje kurulumu, CI/CD (GitHub Actions)
-- [ ] Room veritabanı şeması (görevler, oturumlar, kullanıcı tercihleri)
-- [ ] RevenueCat + Play Billing entegrasyonu (erken kurulum)
-- [ ] Temel görev listesi + CRUD UI (Compose)
-- [ ] Privacy policy taslağı (geliştirme başında, lansmanda değil)
+- [x] Proje kurulumu, CI/CD (GitHub Actions) — `.github/workflows/ci.yml` eklendi, henüz bir GitHub remote'a push edilmediği için CI bu oturumda gerçek çalıştırılmadı.
+- [x] Room veritabanı şeması (görevler, oturumlar, kullanıcı tercihleri) — `TaskEntity`, `FocusSessionEntity`, `UserPreferencesEntity`.
+- [x] RevenueCat + Play Billing entegrasyonu (erken kurulum) — SDK eklendi, gerçek API anahtarı TODO (bkz. README).
+- [x] Temel görev listesi + CRUD UI (Compose) — ekleme/listeleme/tamamlama/silme çalışıyor.
+- [x] Privacy policy taslağı (geliştirme başında, lansmanda değil) — `docs/privacy-policy-draft.md`.
 
 ### Faz 2 — AI Görev Parçalama (Hafta 2-3)
 - [ ] LLM API entegrasyonu (görev → mikro adımlar)
