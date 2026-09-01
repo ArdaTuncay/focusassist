@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- v1: bulut senkronizasyonu yok, sadece Android'in kendi otomatik yedeklemesi (yerel-öncelikli) -->
+    </cloud-backup>
+</data-extraction-rules>

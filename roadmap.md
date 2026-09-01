@@ -1,0 +1,127 @@
+# ADHD Odaklanma/Görev Asistanı — Geliştirme Yol Haritası
+
+> Bu doküman, `research-report.md` dosyasındaki pazar araştırmasına dayanarak hazırlanmış, bir bağımsız kritik incelemeden geçirilerek revize edilmiş final proje planıdır. Claude Code bu klasörde başlatıldığında proje brief'i olarak kullanılabilir.
+
+---
+
+## 1. Proje Özeti
+
+**Ürün**: Yetişkin ADHD kullanıcıları için, göreve başlama paralizisini (task initiation) ve dikkat dağınıklığını hedefleyen bir odaklanma asistanı uygulaması.
+
+**Konumlandırma**: Play Store'da **Productivity** kategorisi (Health & Fitness / Medical DEĞİL). Hiçbir tedavi/teşhis iddiası yok. Pazarlama dili: *"ADHD göz önünde bulundurularak tasarlandı"*, *"odaklanmana ve göreve başlamana yardımcı olur"* — Llama Life ve Goblin Tools'un kullandığı, kanıtlanmış-güvenli dil kalıbı.
+
+**Fark yaratan üç özellik (research-report.md'deki pazar boşluğuna dayanarak)**:
+1. AI destekli görev parçalama (Goblin Tools'un "Magic ToDo"suna benzer, ama bulut+yerel fallback hibrit)
+2. Dikkat dağınıklığı anında **yakın-gerçek-zamanlı, nazik** müdahale (hiçbir büyük rakipte yok)
+3. Cezalandırmayan, "guilt-free" görsel zamanlayıcı (Tiimo'nun stabil, buggy olmayan versiyonu)
+
+**Platform**: Android/Kotlin, sadece Play Store (v1). iOS, Apple'ın Family Controls entitlement onay süreci ve Screen Time API kısıtları nedeniyle v2'ye ertelendi (bkz. Risk Kayıt Defteri #2).
+
+**Gerçekçi süre tahmini**: 8 hafta (geliştirme) + 2 hafta (test/lansman) = **~10 hafta**, tek geliştirici, ileri seviye.
+
+---
+
+## 2. Kapsam Dışı Bırakılanlar (v1 Non-Goals)
+
+Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
+- ❌ iOS sürümü
+- ❌ Gerçek on-device LLM inference (bulut API + yerel kural motoru fallback yeterli)
+- ❌ Bulut hesap/senkronizasyon (yerel-öncelikli, hesapsız — bu bir farklılaşma noktası, karmaşıklık değil)
+- ❌ Body-doubling / canlı topluluk özellikleri
+- ❌ Herhangi bir tıbbi teşhis/tedavi iddiası veya dili
+- ❌ Streak/gamification öğeleri (ADHD kullanıcılarında kaçırılan streak'ler suçluluk/terk etme tetikleyebilir)
+
+---
+
+## 3. Teknik Mimari Kararları
+
+| Karar Alanı | Seçim | Gerekçe |
+|---|---|---|
+| Platform | Kotlin + Jetpack Compose | Native performans, Play Store politika uyumu için tam kontrol |
+| Yerel veritabanı | Room | Offline-first, hesapsız çalışma |
+| Dikkat dağınıklığı algılama | **UsageStatsManager** (Kullanım Erişimi izni) | AccessibilityService YASAK — Play Store politikası bu API'yi gerçek dışı erişilebilirlik amaçlı kullanımda askıya alıyor. Forest/Opal'ın kullandığı meşru yöntem bu. |
+| Arka plan izleme | Foreground service (kalıcı düşük öncelikli bildirim) + WorkManager yedek | Doze Mode kısıtları nedeniyle gerçek "arka planda sessiz sürekli izleme" mümkün değil. Bu bilinçli bir UX kararı olarak kullanıcıya şeffaf gösterilecek ("Odak modu açık" bildirimi). |
+| AI görev parçalama | Bulut LLM API (v1) + yerel kural motoru (offline fallback) | Gerçek on-device model v1 için gereksiz AR-GE yükü; v2 stretch goal. |
+| Ödeme/abonelik | RevenueCat + Google Play Billing — **Faz 1'de kurulacak**, sona ertelenmeyecek | Erken kurulum, geç entegrasyon sürtünmesini önler |
+| Analitik | Gizlilik-öncelikli, minimal (PostHog self-host veya benzeri) | "Verin cihazdan çıkmaz" konumlandırmasıyla tutarlı olmalı |
+
+---
+
+## 4. Faz Faz Yol Haritası
+
+### Faz 0 — Teknik Doğrulama Spike'ı (2-3 gün) — **YENİ, kritik incelemeden eklendi**
+- [ ] UsageStatsManager + foreground service kombinasyonunu minimal bir prototipte test et: gerçekten "TikTok açıldı → 5 saniye içinde bildirim" senaryosu çalışıyor mu?
+- [ ] Pil tüketimi ölçümü (1 saatlik aktif kullanımda %kaç)
+- [ ] Bu spike başarısız olursa: müdahale sıklığını gevşet (WorkManager 15 dk aralık) ve bunu ürün vaadine yansıt — "anında" değil "düzenli aralıklarla" mesajlaşması
+
+### Faz 1 — Mimari ve İskelet (Hafta 1-2)
+- [ ] Proje kurulumu, CI/CD (GitHub Actions)
+- [ ] Room veritabanı şeması (görevler, oturumlar, kullanıcı tercihleri)
+- [ ] RevenueCat + Play Billing entegrasyonu (erken kurulum)
+- [ ] Temel görev listesi + CRUD UI (Compose)
+- [ ] Privacy policy taslağı (geliştirme başında, lansmanda değil)
+
+### Faz 2 — AI Görev Parçalama (Hafta 2-3)
+- [ ] LLM API entegrasyonu (görev → mikro adımlar)
+- [ ] Yerel kural motoru: yaygın görev kalıpları için offline şablon fallback (ör. "temizlik", "e-posta", "arama yapma")
+- [ ] Sonuç önbellekleme (aynı görev tekrar sorulduğunda API çağrısı yapma)
+
+### Faz 3 — Dikkat Dağınıklığı Ajanı (Hafta 3-5)
+- [ ] UsageStatsManager entegrasyonu, kullanıcı tanımlı "dağıtıcı uygulamalar" listesi
+- [ ] Foreground service + düşük öncelikli, şeffaf bildirim ("Odak modu aktif")
+- [ ] Nazik müdahale mantığı (kural-tabanlı v1, öğrenen/kişiselleşen v2)
+- [ ] Kullanıcının müdahale sıklığını/tonunu özelleştirebilmesi (agresif olmayan varsayılan)
+
+### Faz 4 — Zamanlayıcı ve "Guilt-Free" Tasarım (Hafta 4-5, paralel)
+- [ ] Dairesel/timeline görsel zamanlayıcı widget
+- [ ] Ayarlanabilir mola süreleri (Tiimo'nun şikayet edilen sabit-mola hatasından kaçın)
+- [ ] Kaçırılan görevlerde kırmızı/cezalandırıcı UI YOK — nötr, yargılamayan dil
+
+### Faz 5 — Monetizasyon Akışı ve Onboarding (Hafta 5-6)
+- [ ] 7 günlük deneme + yıllık abonelik ($39-59/yıl) + lifetime seçeneği ($79-99)
+- [ ] Onboarding: "aha momenti"ni ilk 2 dakikada göster (ilk görev parçalama deneyimi)
+- [ ] Paywall yeri: değer gösterildikten sonra, hemen açılışta değil
+
+### Faz 6 — Test, ASO, Lansman (Hafta 7-8)
+- [ ] Kapalı test (internal testing track)
+- [ ] r/ADHD ve ADHD içerik üreticileriyle beta davetleri (organik, ücretsiz erişim karşılığı geri bildirim)
+- [ ] ASO: research-report.md'deki uzun-kuyruk terimler ("adhd task manager", "focus timer adhd" — hacim >20, zorluk <60 penceresi)
+- [ ] Play Store listing metni: net, tıbbi iddiasız, "productivity" çerçeveli
+- [ ] Aşamalı yayın (staged rollout %10 → %50 → %100)
+
+---
+
+## 5. Risk Kayıt Defteri
+
+| # | Risk | Olasılık | Etki | Azaltma |
+|---|---|---|---|---|
+| 1 | AccessibilityService kullanımı Play Store'da askıya alınmaya yol açar | Yüksek (eğer kullanılırsa) | Kritik | **UsageStatsManager kullan, AccessibilityService kullanma** (plana işlendi) |
+| 2 | Gerçek zamanlı izleme, Android arka plan kısıtları nedeniyle teknik olarak vaat edildiği gibi çalışmaz | Orta | Yüksek | Faz 0 spike ile erken doğrula; foreground service + şeffaf bildirim ile kullanıcı beklentisini yönet |
+| 3 | Zaman çizelgesi kayar (solo geliştirici, iş+proje dengesi) | Orta | Orta | 8 haftalık gerçekçi tahmin kullan, "birkaç hafta" değil; Faz 0-2'yi MVP çekirdeği kabul et, Faz 3+ esnetilebilir |
+| 4 | Trial-to-paid dönüşümü düşük kalır (<%3) | Orta | Yüksek | Onboarding'de "aha momenti"ni hızlandır; research-report.md'deki %15+ hedefine göre A/B test et |
+| 5 | ADHD'ye özel pazarlama dili yanlışlıkla tıbbi iddia sayılır (Play Store/Apple politika ihlali) | Düşük-Orta | Yüksek | Listing metnini "wellness/productivity" çerçevesinde tut, tedavi/iyileştirme kelimelerinden kaçın |
+| 6 | VC destekli rakipler (Motion, Inflow) pazarlama bütçesiyle görünürlüğü boğar | Orta | Orta | Performans reklamıyla yarışma; organik TikTok/Reddit + niş içerik üreticileri stratejisi kullan |
+
+---
+
+## 6. Başarı Metrikleri ve Karar Eşikleri
+
+(research-report.md'deki önerilerden uyarlanmıştır)
+
+- **Ay 2 (lansmandan sonra)**: Trial-to-paid <%3 ise → onboarding'i yeniden tasarla, %15 hedefle
+- **Ay 7**: $1K MRR altındaysa → ana edinim kanalını değiştir (organik içerik stratejisini gözden geçir)
+- **Herhangi bir zaman**: Play Store puanı 4.0 altına düşerse → yeni özellik geliştirmeyi durdur, bug/UX'e odaklan
+- **Herhangi bir zaman**: Pil tüketimi/gecikme şikayetleri artarsa → foreground service sıklığını/UsageStatsManager polling aralığını küçült
+
+---
+
+## 7. Claude Code için İlk Adımlar
+
+Bu klasörde Claude Code başlatıldığında önerilen ilk komut sırası:
+
+1. `research-report.md` ve bu dosyayı oku, projeyi özetle
+2. Faz 0 (teknik spike) için minimal bir Android projesi iskeleti oluştur
+3. UsageStatsManager + foreground service prototipini kur ve test et
+4. Spike sonucuna göre Faz 1'e geç
+
+Bu dosya, proje ilerledikçe güncellenmesi gereken canlı bir dokümandır — yeni kararlar ve öğrenilenler buraya eklenmelidir.

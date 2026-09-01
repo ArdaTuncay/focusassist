@@ -1,0 +1,43 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+build/
+.externalNativeBuild/
+.cxx/
+local.properties
+schemas/
+
+# Android Studio
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+bin/
+gen/
+out/
+
+# Gradle
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+!gradle-wrapper.properties
+
+# Keystore files
+*.jks
+*.keystore
+
+# Log files
+*.log
+
+# Generated Kotlin/Java files
+captures/
+.navigation/
+
+# Google Services (if added later with real keys)
+google-services.json
+
+# RevenueCat / API keys placeholder configs are tracked, but any local override with real keys is not
+local.secrets.properties

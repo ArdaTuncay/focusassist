@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusAssist</string>
+
+    <string name="notification_channel_focus_id">focus_status_channel</string>
+    <string name="notification_channel_focus_name">Odak modu durumu</string>
+    <string name="notification_channel_focus_desc">Odak modu aktifken gösterilen düşük öncelikli, şeffaf bildirim.</string>
+    <string name="notification_focus_active_title">Odak modu aktif</string>
+    <string name="notification_focus_active_text">Dikkat dağıtıcı uygulamalar izleniyor. Durdurmak için dokun.</string>
+
+    <string name="notification_channel_nudge_id">focus_nudge_channel</string>
+    <string name="notification_channel_nudge_name">Nazik hatırlatmalar</string>
+    <string name="notification_channel_nudge_desc">Dikkat dağıtıcı bir uygulama açtığında gösterilen nazik hatırlatma.</string>
+    <string name="notification_nudge_title">Dikkatin dağılmış olabilir</string>
+    <string name="notification_nudge_text">%1$s açtın. Odaklandığın göreve dönmek ister misin?</string>
+
+    <string name="task_list_title">Görevlerim</string>
+    <string name="task_list_empty">Henüz görev yok. Eklemek için + düğmesine dokun.</string>
+    <string name="task_add_hint">Yeni görev…</string>
+    <string name="task_add_cd">Görev ekle</string>
+    <string name="task_delete_cd">Görevi sil</string>
+
+    <string name="focus_screen_title">Odak Modu</string>
+    <string name="focus_usage_access_needed">Dikkat dağınıklığı algılama için Kullanım Erişimi izni gerekli.</string>
+    <string name="focus_grant_usage_access">İzin ver</string>
+    <string name="focus_start">Odak modunu başlat</string>
+    <string name="focus_stop">Odak modunu durdur</string>
+</resources>

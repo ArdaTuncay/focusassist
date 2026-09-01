@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        UsageStatsManager erişimi: normal bir runtime izin DEĞİL, kullanıcı Ayarlar > Kullanım
+        Erişimi ekranından manuel olarak vermeli (Settings.ACTION_USAGE_ACCESS_SETTINGS).
+        AccessibilityService KULLANILMIYOR — CLAUDE.md Kritik Kısıtlar.
+    -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".FocusAssistApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.FocusAssist">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.FocusAssist">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            specialUse: bu servis erişilebilirlik değil, kullanıcının kendi izin verdiği
+            UsageStatsManager verisiyle "odak modu" dikkat dağınıklığı algılaması yapar.
+            Play Console'da yayına almadan önce specialUse gerekçesi beyan edilmeli (TODO, bkz. README).
+        -->
+        <service
+            android:name=".service.FocusMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Odak modu: kullanıcı onaylı dikkat dağınıklığı algılama (UsageStatsManager)" />
+        </service>
+
+    </application>
+
+</manifest>
