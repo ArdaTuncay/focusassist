@@ -19,6 +19,7 @@
     <string name="task_add_hint">Yeni görev…</string>
     <string name="task_add_cd">Görev ekle</string>
     <string name="task_delete_cd">Görevi sil</string>
+    <string name="task_breakdown_cd">Adımlara böl</string>
 
     <string name="focus_screen_title">Odak Modu</string>
     <string name="focus_usage_access_needed">Dikkat dağınıklığı algılama için Kullanım Erişimi izni gerekli.</string>

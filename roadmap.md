@@ -62,9 +62,9 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 - [x] Privacy policy taslağı (geliştirme başında, lansmanda değil) — `docs/privacy-policy-draft.md`.
 
 ### Faz 2 — AI Görev Parçalama (Hafta 2-3)
-- [ ] LLM API entegrasyonu (görev → mikro adımlar)
-- [ ] Yerel kural motoru: yaygın görev kalıpları için offline şablon fallback (ör. "temizlik", "e-posta", "arama yapma")
-- [ ] Sonuç önbellekleme (aynı görev tekrar sorulduğunda API çağrısı yapma)
+- [x] LLM API entegrasyonu (görev → mikro adımlar) — `TaskBreakdownProvider` arayüzü + `ClaudeTaskBreakdownProvider` (Anthropic Messages API, Haiku modeli). Gerçek API anahtarı olmadığı için uçtan uca test EDİLEMEDİ, bkz. CLAUDE.md.
+- [x] Yerel kural motoru: yaygın görev kalıpları için offline şablon fallback (ör. "temizlik", "e-posta", "arama yapma") — `LocalRuleBreakdownProvider`, 6 kategori (temizlik, e-posta, arama, alışveriş, evrak, genel varsayılan), unit test ile doğrulandı.
+- [x] Sonuç önbellekleme (aynı görev tekrar sorulduğunda API çağrısı yapma) — Room `task_breakdown_cache` tablosu, normalize edilmiş görev metni anahtar. Unit test ile doğrulandı (aynı görev iki kez sorulduğunda sağlayıcı sadece bir kez çağrılıyor).
 
 ### Faz 3 — Dikkat Dağınıklığı Ajanı (Hafta 3-5)
 - [ ] UsageStatsManager entegrasyonu, kullanıcı tanımlı "dağıtıcı uygulamalar" listesi

@@ -1,9 +1,23 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+// RevenueCat anahtarında olduğu gibi (billing/RevenueCatInitializer.kt) gerçek Anthropic API
+// anahtarı kaynağa YAZILMAZ. local.properties (gitignore'da) içine `anthropic.api.key=...`
+// eklenirse BuildConfig.ANTHROPIC_API_KEY üzerinden okunur; yoksa boş string kalır ve
+// TaskBreakdownRepository otomatik olarak yerel kural motoruna düşer.
+val localProperties = Properties().apply {
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
+    }
+}
+val anthropicApiKey: String = localProperties.getProperty("anthropic.api.key") ?: ""
 
 android {
     namespace = "com.ardatuncay.focusassist"
@@ -17,6 +31,7 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "ANTHROPIC_API_KEY", "\"$anthropicApiKey\"")
     }
 
     buildTypes {
@@ -34,8 +49,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests {
+            // android.util.Log gibi Android SDK stub'ları JVM unit testlerinde varsayılan olarak
+            // exception fırlatır; Log çağrıları test edilen davranışın parçası değil (sessiz no-op
+            // olmaları yeterli), bu yüzden varsayılan değer dönmeleri sağlandı.
+            isReturnDefaultValues = true
+        }
+    }
+
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -74,8 +99,10 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.revenuecat.purchases)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)

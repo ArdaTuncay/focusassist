@@ -60,8 +60,28 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 3. Silme ikonuna dokunup görevi sil, listeden kaybolduğunu doğrula.
 4. Uygulamayı tamamen kapat/yeniden aç — görevlerin Room veritabanında kalıcı olduğunu doğrula.
 
+## 6. AI Görev Parçalama (Faz 2)
+
+1. `local.properties`'e gerçek bir `anthropic.api.key` girmeden önce: **Görevler** sekmesinde bir
+   göreve dokun (✨ "Adımlara böl" ikonu) — yükleniyor göstergesinden sonra 3-4 saniye içinde bir
+   mikro adım listesi görmelisin, altında **"Çevrimdışı öneri"** etiketi (API anahtarı yok, doğrudan
+   yerel kural motoru çalıştı — bu beklenen davranış).
+2. Farklı görev metinleriyle dene: "mutfağı temizle" (temizlik şablonu), "hocaya e-posta yaz" (e-posta
+   şablonu), "doktoru ara" (arama şablonu), "market alışverişi" (alışveriş şablonu), "vergi evrakı
+   doldur" (evrak şablonu), "kozmik bilinç genişlet" gibi anlamsız bir şey (genel 3 adımlı varsayılan).
+3. Aynı görevi (aynı metin, farklı büyük/küçük harf) tekrar aç — sonucun **anında** geldiğini
+   doğrula (önbellekten geliyor, `adb logcat -s FocusAssist/TaskBreakdownRepository:D` sessiz kalmalı,
+   ikinci seferde provider çağrısı olmamalı).
+4. Gerçek bir Anthropic API anahtarı ekledikten sonra (README → "AI Görev Parçalama" bölümü):
+   uygulamayı yeniden derleyip kur, önbelleği temizlemek için farklı/yeni bir görev metniyle
+   "Adımlara böl"ü dene — etiketin **"Bulut önerisi"** olması ve adımların LLM'in ürettiği, şablon
+   metinlerinden farklı, göreve özel adımlar olması beklenir.
+5. Anahtar yanlış/geçersizse: hata mesajı GÖRÜLMEMELİ, sessizce "Çevrimdışı öneri"ye düşmeli —
+   `adb logcat -s FocusAssist/TaskBreakdownRepository:W` ile gerçek nedeni (HTTP 401 vb.) gör.
+
 ## Bilinen Sınırlamalar (v1 spike)
 
 - Dağıtıcı uygulama listesi sabit kodlanmış, kullanıcı tarafından düzenlenemiyor (Faz 3'te ele alınacak).
 - Polling aralığı sabit 3sn, ayarlanamıyor (Faz 3'te UserPreferences'a taşınacak).
 - Emulator'de `UsageStatsManager` olayları bazen gecikmeli/tutarsız gelebilir — mümkünse fiziksel cihazda test et.
+- `ClaudeTaskBreakdownProvider` bu geliştirme oturumunda gerçek bir API anahtarıyla hiç test edilmedi (bkz. CLAUDE.md Faz 2 notları). İlk denemede beklenmedik bir hata alırsan `parseSteps` fonksiyonundaki JSON çıkarma mantığını kontrol et.

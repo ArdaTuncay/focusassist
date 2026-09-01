@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,7 +41,7 @@ import com.ardatuncay.focusassist.domain.model.Task
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskListScreen(viewModel: TaskListViewModel) {
+fun TaskListScreen(viewModel: TaskListViewModel, onBreakdownClick: (Task) -> Unit = {}) {
     val tasks by viewModel.tasks.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -59,7 +60,12 @@ fun TaskListScreen(viewModel: TaskListViewModel) {
         } else {
             LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize()) {
                 items(tasks, key = { it.id }) { task ->
-                    TaskRow(task = task, onToggle = { viewModel.toggleDone(task) }, onDelete = { viewModel.deleteTask(task) })
+                    TaskRow(
+                        task = task,
+                        onToggle = { viewModel.toggleDone(task) },
+                        onDelete = { viewModel.deleteTask(task) },
+                        onBreakdown = { onBreakdownClick(task) }
+                    )
                 }
             }
         }
@@ -92,7 +98,7 @@ private fun EmptyState(padding: PaddingValues) {
 }
 
 @Composable
-private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit) {
+private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit, onBreakdown: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -107,6 +113,9 @@ private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit) {
             },
             modifier = Modifier.weight(1f)
         )
+        IconButton(onClick = onBreakdown) {
+            Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.task_breakdown_cd))
+        }
         IconButton(onClick = onDelete) {
             Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.task_delete_cd))
         }

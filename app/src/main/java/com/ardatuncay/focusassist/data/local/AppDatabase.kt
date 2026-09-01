@@ -5,21 +5,29 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.ardatuncay.focusassist.data.local.dao.FocusSessionDao
+import com.ardatuncay.focusassist.data.local.dao.TaskBreakdownCacheDao
 import com.ardatuncay.focusassist.data.local.dao.TaskDao
 import com.ardatuncay.focusassist.data.local.dao.UserPreferencesDao
 import com.ardatuncay.focusassist.data.local.entity.FocusSessionEntity
+import com.ardatuncay.focusassist.data.local.entity.TaskBreakdownCacheEntity
 import com.ardatuncay.focusassist.data.local.entity.TaskEntity
 import com.ardatuncay.focusassist.data.local.entity.UserPreferencesEntity
 
 @Database(
-    entities = [TaskEntity::class, FocusSessionEntity::class, UserPreferencesEntity::class],
-    version = 1,
+    entities = [
+        TaskEntity::class,
+        FocusSessionEntity::class,
+        UserPreferencesEntity::class,
+        TaskBreakdownCacheEntity::class
+    ],
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun focusSessionDao(): FocusSessionDao
     abstract fun userPreferencesDao(): UserPreferencesDao
+    abstract fun taskBreakdownCacheDao(): TaskBreakdownCacheDao
 
     companion object {
         private const val DATABASE_NAME = "focusassist.db"
@@ -33,7 +41,13 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     DATABASE_NAME
-                ).build().also { instance = it }
+                )
+                    // v1 henüz yayınlanmadı, gerçek kullanıcı verisi yok — Migration nesneleri yazmak
+                    // yerine yıkıcı migration kabul edildi. İlk Play Store yayınından sonra bu KALDIRILMALI
+                    // ve gerçek Migration sınıfları eklenmeli.
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { instance = it }
             }
     }
 }

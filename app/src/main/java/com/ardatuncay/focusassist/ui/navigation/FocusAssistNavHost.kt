@@ -1,5 +1,6 @@
 package com.ardatuncay.focusassist.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -20,6 +21,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ardatuncay.focusassist.FocusAssistApplication
+import com.ardatuncay.focusassist.ui.breakdown.TaskBreakdownScreen
+import com.ardatuncay.focusassist.ui.breakdown.TaskBreakdownViewModel
+import com.ardatuncay.focusassist.ui.breakdown.TaskBreakdownViewModelFactory
 import com.ardatuncay.focusassist.ui.focus.FocusScreen
 import com.ardatuncay.focusassist.ui.focus.FocusViewModel
 import com.ardatuncay.focusassist.ui.tasklist.TaskListScreen
@@ -28,6 +32,9 @@ import com.ardatuncay.focusassist.ui.tasklist.TaskListViewModel
 private sealed class Destination(val route: String, val label: String) {
     data object Tasks : Destination("tasks", "Görevler")
     data object Focus : Destination("focus", "Odak")
+    data object Breakdown : Destination("breakdown/{taskTitle}", "Adımlara böl") {
+        fun buildRoute(taskTitle: String) = "breakdown/${Uri.encode(taskTitle)}"
+    }
 }
 
 private val bottomDestinations = listOf(Destination.Tasks, Destination.Focus)
@@ -72,11 +79,29 @@ fun FocusAssistNavHost(app: FocusAssistApplication) {
                 val viewModel: TaskListViewModel = viewModel(
                     factory = TaskListViewModelFactory(app.taskRepository)
                 )
-                TaskListScreen(viewModel)
+                TaskListScreen(
+                    viewModel = viewModel,
+                    onBreakdownClick = { task ->
+                        navController.navigate(Destination.Breakdown.buildRoute(task.title))
+                    }
+                )
             }
             composable(Destination.Focus.route) {
                 val viewModel: FocusViewModel = viewModel()
                 FocusScreen(viewModel)
+            }
+            composable(Destination.Breakdown.route) { backStackEntry ->
+                val encodedTitle = backStackEntry.arguments?.getString("taskTitle").orEmpty()
+                val taskTitle = Uri.decode(encodedTitle)
+                val viewModel: TaskBreakdownViewModel = viewModel(
+                    key = encodedTitle,
+                    factory = TaskBreakdownViewModelFactory(taskTitle, app.taskBreakdownRepository)
+                )
+                TaskBreakdownScreen(
+                    taskTitle = taskTitle,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
     }

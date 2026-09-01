@@ -28,11 +28,13 @@ makinede projeyi açarken Android Studio bunu otomatik oluşturur/günceller.
 
 ```
 app/src/main/java/com/ardatuncay/focusassist/
-├── data/local/       # Room: entity'ler, DAO'lar, AppDatabase
-├── data/repository/  # Room -> domain model dönüşümü
-├── domain/model/     # UI/ViewModel'in gördüğü saf Kotlin modelleri
-├── service/          # UsageStatsManager polling, foreground service, bildirimler
-├── billing/          # RevenueCat kurulum placeholder'ı
+├── data/local/        # Room: entity'ler, DAO'lar, AppDatabase
+├── data/remote/claude/# Claude Messages API görev parçalama implementasyonu
+├── data/repository/   # Room -> domain model dönüşümü, cache/fallback orkestrasyonu
+├── domain/model/      # UI/ViewModel'in gördüğü saf Kotlin modelleri
+├── domain/breakdown/  # TaskBreakdownProvider arayüzü + yerel kural motoru
+├── service/           # UsageStatsManager polling, foreground service, bildirimler
+├── billing/           # RevenueCat kurulum placeholder'ı
 └── ui/                # Compose ekranları, tema, navigasyon
 ```
 
@@ -67,6 +69,37 @@ büyürse (çoklu repository, test edilebilirlik baskısı) yeniden değerlendir
    hesabı bağla.
 3. Anahtarı doğrudan kaynağa YAZMA — `local.properties`'e ekleyip `BuildConfig` üzerinden oku (henüz
    bu enjeksiyon kurulmadı, gerçek anahtar elde edildiğinde eklenecek).
+
+## AI Görev Parçalama (Faz 2)
+
+Bir görevin yanındaki "Adımlara böl" (✨) düğmesi `TaskBreakdownProvider` soyutlaması üzerinden çalışır:
+
+1. Önce Room'daki `task_breakdown_cache` tablosuna bakılır (aynı görev daha önce sorulduysa API'ye
+   hiç gidilmez).
+2. Önbellekte yoksa ve gerçek bir Anthropic API anahtarı yapılandırılmışsa `ClaudeTaskBreakdownProvider`
+   (Anthropic Messages API, `claude-haiku-4-5-20251001` modeli) denenir.
+3. Anahtar yoksa VEYA bulut çağrısı herhangi bir sebeple başarısız olursa (ağ hatası, timeout,
+   geçersiz anahtar) **sessizce** `LocalRuleBreakdownProvider`'a (anahtar kelime tabanlı, 6 kategorili
+   offline şablon motoru) düşülür — kullanıcıya hata mesajı gösterilmez, sadece sonucun altında nötr
+   bir "Bulut önerisi" / "Çevrimdışı öneri" etiketi görünür.
+
+### Gerçek Anthropic API anahtarını nereye koyacaksın
+
+`app/src/main/java/com/ardatuncay/focusassist/data/remote/claude/ClaudeTaskBreakdownProvider.kt`
+kod tarafında hazır — anahtarı **kaynağa yazma**:
+
+1. https://console.anthropic.com üzerinde bir API anahtarı oluştur.
+2. `local.properties` dosyasını aç (gitignore'da, commit edilmez), şu satırı doldur:
+   ```properties
+   anthropic.api.key=sk-ant-...
+   ```
+3. Anahtar `app/build.gradle.kts` tarafından okunup `BuildConfig.ANTHROPIC_API_KEY` olarak enjekte
+   ediliyor. Boş bırakılırsa uygulama otomatik olarak yerel kural motorunu kullanır — hiçbir kod
+   değişikliği gerekmez.
+4. **Bu oturumda gerçek bir anahtar olmadığı için bulut çağrısı hiç test edilmedi.** Anahtarı
+   ekledikten sonra bir görev üzerinde "Adımlara böl"ü deneyip sonucun altındaki etiketin "Bulut
+   önerisi" olduğunu doğrula — "Çevrimdışı öneri" görürsen `adb logcat -s
+   FocusAssist/TaskBreakdownRepository:W` ile hatayı incele.
 
 ## Privacy Policy
 

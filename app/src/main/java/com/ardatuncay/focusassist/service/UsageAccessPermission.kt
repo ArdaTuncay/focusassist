@@ -13,6 +13,10 @@ import android.provider.Settings
  */
 object UsageAccessPermission {
 
+    // unsafeCheckOpNoThrow API 29+ gerektirir (minSdk 26 için altta eski checkOpNoThrow'a düşülüyor);
+    // Kotlin derleyicisi platformdaki her iki overload'u da farklı API seviyelerinde deprecated
+    // işaretliyor, bu yüzden fonksiyon seviyesinde bastırıldı.
+    @Suppress("DEPRECATION")
     fun isGranted(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -22,9 +26,6 @@ object UsageAccessPermission {
                 context.packageName
             )
         } else {
-            // unsafeCheckOpNoThrow API 29+ gerektirir; minSdk 26 için eski checkOpNoThrow kullanılıyor
-            // (deprecated ama API 26-28'de hâlâ çalışan tek seçenek).
-            @Suppress("DEPRECATION")
             appOps.checkOpNoThrow(
                 AppOpsManager.OPSTR_GET_USAGE_STATS,
                 Process.myUid(),

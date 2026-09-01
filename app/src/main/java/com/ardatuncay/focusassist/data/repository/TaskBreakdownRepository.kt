@@ -1,0 +1,53 @@
+package com.ardatuncay.focusassist.data.repository
+
+import android.util.Log
+import com.ardatuncay.focusassist.data.local.dao.TaskBreakdownCacheDao
+import com.ardatuncay.focusassist.data.local.entity.toDomain
+import com.ardatuncay.focusassist.data.local.entity.toEntity
+import com.ardatuncay.focusassist.domain.breakdown.LocalRuleBreakdownProvider
+import com.ardatuncay.focusassist.domain.breakdown.TaskBreakdownProvider
+import com.ardatuncay.focusassist.domain.breakdown.TaskBreakdownResult
+import kotlinx.coroutines.CancellationException
+import java.util.Locale
+
+/**
+ * Sıra: önbellek -> bulut sağlayıcı (varsa) -> yerel kural motoru. Bulut çağrısı başarısız olursa
+ * (ağ hatası, timeout, geçersiz anahtar) HATA GÖSTERİLMEZ — sessizce yerel kural motoruna düşülür;
+ * kullanıcıya sadece sonucun kaynağı (bulut/yerel) nötr bir etiketle gösterilir (guilt-free tasarım
+ * ilkesi, bkz. roadmap.md).
+ */
+class TaskBreakdownRepository(
+    private val cacheDao: TaskBreakdownCacheDao,
+    private val cloudProvider: TaskBreakdownProvider?,
+    private val localProvider: TaskBreakdownProvider = LocalRuleBreakdownProvider
+) {
+    suspend fun getBreakdown(taskTitle: String): TaskBreakdownResult {
+        val cacheKey = normalize(taskTitle)
+
+        cacheDao.find(cacheKey)?.let { cached ->
+            return cached.toDomain()
+        }
+
+        val result = if (cloudProvider != null) {
+            try {
+                cloudProvider.breakDown(taskTitle)
+            } catch (e: CancellationException) {
+                throw e // yapısal eşzamanlılığı bozmamak için iptal her zaman yeniden fırlatılır
+            } catch (e: Exception) {
+                Log.w(TAG, "Bulut görev parçalama başarısız, yerel kural motoruna düşülüyor", e)
+                localProvider.breakDown(taskTitle)
+            }
+        } else {
+            localProvider.breakDown(taskTitle)
+        }
+
+        cacheDao.upsert(result.toEntity(cacheKey))
+        return result
+    }
+
+    private fun normalize(taskTitle: String) = taskTitle.trim().lowercase(Locale.getDefault())
+
+    companion object {
+        private const val TAG = "FocusAssist/TaskBreakdownRepository"
+    }
+}
