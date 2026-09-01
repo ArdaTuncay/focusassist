@@ -133,6 +133,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
+    // MainActivity'nin registerForActivityResult (POST_NOTIFICATIONS izni) kullanabilmesi için
+    // lint'in gerektirdiği minimum sürüm (1.3.0) — transitive olarak gelen 1.1.0 yetersizdi.
+    implementation(libs.androidx.fragment.ktx)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

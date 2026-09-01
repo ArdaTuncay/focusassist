@@ -9,6 +9,7 @@ import com.ardatuncay.focusassist.data.repository.TaskRepository
 import com.ardatuncay.focusassist.data.repository.TimerStateRepository
 import com.ardatuncay.focusassist.data.repository.UserPreferencesRepository
 import com.ardatuncay.focusassist.domain.timer.FocusTimerEngine
+import com.ardatuncay.focusassist.domain.timer.QuickTestMode
 import com.ardatuncay.focusassist.domain.timer.TimerPhase
 import com.ardatuncay.focusassist.domain.timer.TimerState
 import com.ardatuncay.focusassist.service.BreakOverWorker
@@ -129,8 +130,10 @@ class FocusViewModel(
     }
 
     private suspend fun startTimer(focusMinutes: Int, breakMinutes: Int) {
-        val focusMillis = focusMinutes * 60_000L
-        val breakMillis = breakMinutes * 60_000L
+        // QuickTestMode SADECE debug build'de dolu olabilir (bkz. QuickTestMode.kt) — normalde
+        // (release'de veya debug'da devre dışıyken) bu her zaman null döner ve davranış değişmez.
+        val focusMillis = QuickTestMode.overrideFocusDurationMillis ?: (focusMinutes * 60_000L)
+        val breakMillis = QuickTestMode.overrideBreakDurationMillis ?: (breakMinutes * 60_000L)
         val engine = FocusTimerEngine(focusDurationMillis = focusMillis, breakDurationMillis = breakMillis)
         timerEngine = engine
         _timerState.value = engine.start()
@@ -200,6 +203,15 @@ class FocusViewModel(
             // FocusSession hâlâ açık kalmış olabilir — şimdi sonlandır (endActiveSession no-op-safe).
             focusSessionRepository.endActiveSession()
             _isMonitoring.value = false
+        } else {
+            // FOCUS fazında restore ediliyorsa (process fiziksel cihazda öldürülüp yeniden açıldıysa,
+            // ör. reinstall/OEM arka plan kısıtlaması/crash) dikkat dağınıklığı izleme servisi de
+            // YENİDEN BAŞLATILMALI — aksi halde zamanlayıcı UI'da "izleniyor" görünmeye devam eder ama
+            // gerçek UsageStatsManager polling'i (FocusMonitorService) hiç çalışmaz, kullanıcıya hiçbir
+            // belirti verilmeden dikkat dağınıklığı algılaması sessizce durur. Fiziksel cihazda
+            // keşfedilen gerçek bir bug — bkz. TESTING.md "Otomatik Test Sonuçları".
+            FocusMonitorService.start(getApplication())
+            _isMonitoring.value = true
         }
 
         val engine = FocusTimerEngine(
