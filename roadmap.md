@@ -83,11 +83,13 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 - [x] Paywall yeri: değer gösterildikten sonra, hemen açılışta değil — zorla açılan bir paywall YOK; onboarding sonunda opsiyonel bir geçiş + görev parçalama sonucunda (ücretsiz kullanıcı için yerel sonuç geldiğinde) nazik bir ipucu + Ayarlar'da her zaman erişilebilir bir giriş noktası.
 
 ### Faz 6 — Test, ASO, Lansman (Hafta 7-8)
-- [ ] Kapalı test (internal testing track)
-- [ ] r/ADHD ve ADHD içerik üreticileriyle beta davetleri (organik, ücretsiz erişim karşılığı geri bildirim)
-- [ ] ASO: research-report.md'deki uzun-kuyruk terimler ("adhd task manager", "focus timer adhd" — hacim >20, zorluk <60 penceresi)
-- [ ] Play Store listing metni: net, tıbbi iddiasız, "productivity" çerçeveli
-- [ ] Aşamalı yayın (staged rollout %10 → %50 → %100)
+- [ ] Kapalı test (internal testing track) — **KOD DIŞI, kullanıcıdan bekleniyor** (gerçek Play Console hesabı gerekiyor). Bkz. `docs/launch-checklist.md` § 6.
+- [ ] r/ADHD ve ADHD içerik üreticileriyle beta davetleri (organik, ücretsiz erişim karşılığı geri bildirim) — **KOD DIŞI, pazarlama adımı**. Bkz. `docs/launch-checklist.md` § 7.
+- [x] ASO: research-report.md'deki uzun-kuyruk terimler ("adhd task manager", "focus timer adhd" — hacim >20, zorluk <60 penceresi) — `docs/play-store-listing.md`'de title/short/full description taslağı, karakter sınırları doğrulandı (29/30, 78/80, 2236/4000).
+- [x] Play Store listing metni: net, tıbbi iddiasız, "productivity" çerçeveli — `docs/play-store-listing.md`, tıbbi iddia yok, açık bir sorumluluk reddi var.
+- [ ] Aşamalı yayın (staged rollout %10 → %50 → %100) — **KOD DIŞI**, ilk gerçek yayından sonra Play Console'da yapılacak. Bkz. `docs/launch-checklist.md` § 8.
+
+**Bu fazda ayrıca (roadmap.md'de açıkça listelenmemiş ama Faz 6'nın doğal kapsamı olan) kod-tarafı işler**: release imzalama iskeleti (placeholder desen), release build minify+shrinkResources ile derleniyor, versiyonlama şeması, `CHANGELOG.md`, gizlilik politikası finalize, CI'a `assembleRelease`. Detay için CLAUDE.md → "Yeni Kararlar" Faz 6 bölümüne ve `docs/launch-checklist.md`'ye bak.
 
 ---
 
