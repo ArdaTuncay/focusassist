@@ -5,7 +5,8 @@ import com.ardatuncay.focusassist.billing.FakeSubscriptionRepository
 import com.ardatuncay.focusassist.billing.RevenueCatInitializer
 import com.ardatuncay.focusassist.billing.RevenueCatSubscriptionRepository
 import com.ardatuncay.focusassist.data.local.AppDatabase
-import com.ardatuncay.focusassist.data.remote.claude.ClaudeTaskBreakdownProvider
+import com.ardatuncay.focusassist.data.remote.ACTIVE_CLOUD_PROVIDER
+import com.ardatuncay.focusassist.data.remote.CloudProviderFactory
 import com.ardatuncay.focusassist.data.repository.DistractorAppRepository
 import com.ardatuncay.focusassist.data.repository.FocusSessionRepository
 import com.ardatuncay.focusassist.data.repository.TaskBreakdownRepository
@@ -45,12 +46,16 @@ class FocusAssistApplication : Application() {
         }
     }
 
-    // BuildConfig.ANTHROPIC_API_KEY boşsa (gerçek anahtar girilmediyse) bulut sağlayıcı hiç
-    // oluşturulmaz; TaskBreakdownRepository bunu null görüp doğrudan yerel kural motorunu kullanır
-    // (RevenueCatInitializer'daki placeholder yaklaşımıyla aynı desen).
+    // Hangi bulut sağlayıcının aktif olduğu TEK bir yerden kontrol ediliyor — bkz.
+    // data/remote/CloudProviderConfig.kt. Seçilen sağlayıcının anahtarı boşsa (gerçek anahtar
+    // girilmediyse) bulut sağlayıcı hiç oluşturulmaz; TaskBreakdownRepository bunu null görüp
+    // doğrudan yerel kural motorunu kullanır (RevenueCatInitializer'daki placeholder deseniyle aynı).
     private val cloudBreakdownProvider: TaskBreakdownProvider? by lazy {
-        BuildConfig.ANTHROPIC_API_KEY.takeIf { it.isNotBlank() }
-            ?.let { key -> ClaudeTaskBreakdownProvider(apiKey = key) }
+        CloudProviderFactory.create(
+            type = ACTIVE_CLOUD_PROVIDER,
+            anthropicApiKey = BuildConfig.ANTHROPIC_API_KEY,
+            geminiApiKey = BuildConfig.GEMINI_API_KEY
+        )
     }
 
     val taskBreakdownRepository: TaskBreakdownRepository by lazy {

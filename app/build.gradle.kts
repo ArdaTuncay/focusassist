@@ -21,6 +21,9 @@ val anthropicApiKey: String = localProperties.getProperty("anthropic.api.key") ?
 // Faz 5: RevenueCatInitializer'daki eski hardcoded "TODO_..." sabiti yerine, Anthropic anahtarıyla
 // AYNI desen kullanılıyor artık — local.properties -> BuildConfig, asla kaynağa gömülmez.
 val revenueCatApiKey: String = localProperties.getProperty("revenuecat.api.key") ?: ""
+// GeminiTaskBreakdownProvider için AYNI güvenli desen — local.properties -> BuildConfig, asla
+// kaynağa/git'e gömülmez. bkz. README "AI Görev Parçalama" ve data/remote/CloudProviderConfig.kt.
+val geminiApiKey: String = localProperties.getProperty("gemini.api.key") ?: ""
 
 // Faz 6: gerçek release keystore'u da AYNI desen — local.properties'e (gitignore'da) girilir,
 // asla kaynağa/git'e gömülmez. Dördü de doluysa gerçek imzalama config'i kullanılır; biri bile
@@ -63,6 +66,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "ANTHROPIC_API_KEY", "\"$anthropicApiKey\"")
         buildConfigField("String", "REVENUECAT_API_KEY", "\"$revenueCatApiKey\"")
+        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
     }
 
     signingConfigs {
@@ -156,6 +160,13 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Android'in kendi org.json'u (android.jar) JVM unit testlerinde no-op bir stub'tır (bkz. Faz 2
+    // notu, CLAUDE.md) — bu yüzden ClaudeTaskBreakdownProvider'ın JSON parse mantığı hiç test
+    // edilememişti. GeminiTaskBreakdownProviderTest'in gerçek parse mantığını (org.json.JSONObject
+    // üzerinden) doğrulayabilmesi için sadece test classpath'ine json.org'un GERÇEK referans
+    // implementasyonu ekleniyor — ana kod hâlâ Android SDK'nın org.json'unu kullanıyor, sadece test
+    // çalışma zamanında gerçek bir implementasyon devreye giriyor.
+    testImplementation(libs.json.org)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
