@@ -41,3 +41,7 @@ google-services.json
 
 # RevenueCat / API keys placeholder configs are tracked, but any local override with real keys is not
 local.secrets.properties
+
+# Faz 6 sonrası otomatik cihaz testi oturumunun geçici adb/uiautomator dosyaları (screenshotlar,
+# UI dump'ları, ham logcat çıktıları) — kalıcı kanıt için seçilenler docs/test-evidence/'a kopyalandı.
+.adb-scratch/

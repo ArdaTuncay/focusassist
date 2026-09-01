@@ -250,3 +250,137 @@ uca test etmeni sağlıyor (Play Billing'e hiç dokunmuyor, sahte).
 - Paywall'daki fiyatlar ($49.99/$89.99) sabit metin — gerçek RevenueCat ürünlerinden dinamik olarak çekilmiyor (bkz. CLAUDE.md Faz 5 notu, `ui/paywall/PaywallScreen.kt`'teki TODO).
 - ~~Faz 4'teki mola zamanlayıcısı bir foreground service DEĞİL...~~ **ÇÖZÜLDÜ** (bkz. CLAUDE.md "Yeni Kararlar" — WorkManager güvenilirlik düzeltmesi): "Mola bitti" bildirimi artık `BreakOverWorker` (WorkManager) ile, oturum başladığı anda (odak+mola gecikmesiyle) kuyruğa alınıyor — uygulama süreci mola sırasında öldürülse bile bildirim gelir. Görsel zamanlayıcı UI'ı hâlâ bellekte tutuluyor ama artık Room'daki `timer_state` tablosundan yeniden kurulabiliyor (bkz. TESTING.md § 8.4).
 - `TaskUiStatus.WAITING` eşiği (3 gün) Task'ın bir bitiş tarihi olmadığı için "oluşturulma zamanına göre" hesaplanıyor — gerçek bir "kaçırılmış görev" kavramı değil, sadece "bir süredir listede duran görev" için nötr bir görsel ipucu. Gerçek bir due-date özelliği eklenirse bu mantık gözden geçirilmeli.
+
+## Otomatik Test Sonuçları (fiziksel cihaz, otonom oturum, 2026-09-02)
+
+Cihaz: vivo V2247 (Android, USB üzerinden adb). Amaç: CLAUDE.md "Bekleyen Kararlar"daki 5 riskten
+4'ünü (RevenueCat hariç — gerçek hesap gerektiriyor) mümkün olduğunca adb ile otomatik test etmek.
+Kullanım erişimi izni `adb shell appops set com.ardatuncay.focusassist android:get_usage_stats allow`
+ile, bildirim izni ise (aşağıda anlatılan bug düzeltildikten sonra) uygulamanın kendi çalışma zamanı
+isteğiyle verildi.
+
+### Test sırasında bulunan ve düzeltilen 3 gerçek hata
+
+Bunlar CLAUDE.md'nin 4 "Bekleyen Karar"ından FARKLI, bu oturumda cihazda test edilirken keşfedilen
+yeni sorunlar. Küçük/güvenli düzeltmeler oldukları ve atanan testleri tamamlamayı doğrudan
+engelledikleri için otonom olarak düzeltildi (bkz. CLAUDE.md "Yeni Kararlar"):
+
+1. **`SettingsScreen`'de scroll yoktu** — `Column`'a `verticalScroll` modifier'ı eklenmemişti. Bu
+   cihazın çözünürlüğünde süre kaydırıcıları ve "Dağıtıcı uygulamaları yönet" satırı ekranın altında
+   kalıp HİÇBİR ŞEKİLDE erişilemiyordu (dokunma/scroll işe yaramıyordu, uiautomator dump'ında bu
+   elemanlar ağaçta bile yoktu). Dağıtıcı uygulama seçmeden GÖREV 2/3 test edilemezdi. **Düzeltildi.**
+2. **`POST_NOTIFICATIONS` (Android 13+) hiç istenmiyordu** — `adb shell dumpsys package` ile
+   `granted=false` olduğu doğrulandı; `dumpsys notification` uygulamanın TÜM bildirimlerinin
+   `importance=NONE` ile OS seviyesinde engellendiğini gösterdi. Yani gerçek bir kullanıcı hiçbir
+   dikkat dağınıklığı hatırlatması, "Odak modu aktif" veya "Mola bitti" bildirimi HİÇ GÖRMÜYORDU. v1
+   spike'ında bu iznin isteneceği bir kod yolu yoktu. `MainActivity`'ye launch-time bir
+   `ActivityResultContracts.RequestPermission()` isteği eklendi (SDK ≥ 33 ile sınırlı). **Düzeltildi.**
+3. **`FocusViewModel.restoreTimerIfNeeded()` FOCUS fazında `FocusMonitorService`'i yeniden
+   başlatmıyordu** — process öldürülüp (ör. reinstall, OEM arka plan kısıtlaması, crash) yeniden
+   açıldığında, zamanlayıcı UI'da "izleniyor"/geri sayım aktif görünmeye devam ediyordu ama
+   `adb shell dumpsys activity services` gerçek `FocusMonitorService`'in ÇALIŞMADIĞINI gösterdi —
+   yani dikkat dağınıklığı algılama kullanıcıya hiçbir belirti verilmeden sessizce duruyordu. Bu,
+   CLAUDE.md'nin "Bekleyen Karar #3"ünün (isMonitoring gerçek servis durumunu değil kayıtlı bir
+   bayrağı okuyor) somut ve ciddi bir tezahürü. FOCUS fazında restore edilirken artık
+   `FocusMonitorService.start()` + `_isMonitoring.value = true` çağrılıyor. **Düzeltildi ve
+   doğrulandı** (reinstall sonrası `dumpsys activity services` artık `isForeground=true` gösteriyor).
+
+### GÖREV 1 — Debug hızlı test modu
+
+`domain/timer/QuickTestMode.kt` (BuildConfig.DEBUG-gated, release'de her zaman no-op) +
+`app/src/debug/java/.../debug/QuickTestModeReceiver.kt` + `app/src/debug/AndroidManifest.xml`
+(SADECE debug kaynak setinde — release manifest'inde bu bileşen hiç yok, hem taze `assembleDebug`
+hem taze `assembleRelease` sonrası merge edilmiş manifestler karşılaştırılarak doğrulandı).
+
+```bash
+adb shell am broadcast -a com.ardatuncay.focusassist.debug.ENABLE_QUICK_TEST \
+  --es focus_seconds 30 --es break_seconds 30 -p com.ardatuncay.focusassist
+adb shell am broadcast -a com.ardatuncay.focusassist.debug.DISABLE_QUICK_TEST \
+  -p com.ardatuncay.focusassist
+```
+
+Sonuç: **ÇALIŞTI.** Broadcast sonrası "Odak modunu başlat"a dokunulduğunda zamanlayıcı 25:00 yerine
+0:30'dan geri saymaya başladı.
+
+### GÖREV 2 — Dağıtıcı uygulama / gecikme testi
+
+Dağıtıcı olarak WhatsApp, Chrome ve YouTube seçildi (X/Twitter denendi ama uygulama açılışta giriş
+ekranına düşüyor — adb ile otomatik ilerletilemedi, gerçek kimlik bilgisi gerektiriyor; Chrome ile
+değiştirildi). `DistractionDetector`'ın kendi logladığı `gecikme=` değerleri:
+
+| Uygulama | Gecikme | event→detected (epoch ms) |
+|---|---|---|
+| com.whatsapp | **1067ms** | 1788298240033 → 1788298241100 |
+| com.google.android.youtube | **2684ms** | 1788298727553 → 1788298730237 |
+| com.android.chrome | **885ms** | 1788298747544 → 1788298748429 |
+
+Ortalama ≈1545ms — TESTING.md §3'ün öngördüğü "~1500ms civarı" tahminiyle örtüşüyor, hepsi beklenen
+0–3000ms aralığında (3sn polling). **Bu veriye göre polling aralığını 3sn'de tutma kararı doğrulandı
+— 8-10sn'ye çıkarmayı gerektiren kötü bir sonuç yok** (bkz. aşağıda "Bekleyen Kararlar" notu).
+
+Nazik müdahale bildirimi (POST_NOTIFICATIONS düzeltmesinden sonra) `dumpsys notification` ile
+gerçekten sisteme post edildiği doğrulandı — bkz. `docs/test-evidence/gorev2-nudge-bildirimi-arka-plan.png`.
+
+### GÖREV 3 — Mola bildirimi testi
+
+Hızlı test modu (30sn/30sn) ile iki farklı kill senaryosu denendi:
+
+- **`adb shell am force-stop`** (görevde açıkça istenen komut): FOCUS fazının 12.4. saniyesinde
+  çalıştırıldı, 90 saniye boyunca (Monitor ile) `dumpsys notification` polling edildi — **bildirim HİÇ
+  GELMEDİ.** `dumpsys jobscheduler` force-stop sonrası uygulamanın hiçbir bekleyen işi olmadığını
+  gösterdi. **Sebep, bir uygulama hatası değil**: `force-stop` uygulamayı Android'in "durdurulmuş
+  durum"una sokuyor, bu durumda sistem uygulama tekrar elle açılana kadar TÜM zamanlanmış
+  JobScheduler/WorkManager işlerini iptal ediyor/engelliyor (dokümante edilmiş platform davranışı).
+  Bu, TESTING.md §8.4'ün asıl hedeflediği "görev listesinden kaydırarak kapatma" senaryosundan daha
+  sert bir test.
+- **Ek/karşılaştırmalı test — `adb shell run-as com.ardatuncay.focusassist kill -9 <pid>`**
+  (force-stop DEĞİL, gerçek bir OS-seviyesi süreç ölümü, "durdurulmuş durum"a sokmuyor — kaydırarak
+  kapatma/OOM-kill'e daha yakın): aynı şekilde FOCUS fazının başında çalıştırıldı, **~45 saniye içinde
+  "Mola bitti" bildirimi doğru şekilde geldi** (guilt-free metin: "Hazır olduğunda tekrar odaklanmaya
+  başlayabilirsin"). Bkz. `docs/test-evidence/gorev3-mola-bitti-bildirimi.png` (bildirim gölgesi
+  ekran görüntüsü). **Bu, Faz 4'teki WorkManager güvenilirlik düzeltmesinin gerçek bir süreç
+  ölümünde çalıştığını doğruluyor** — sadece `force-stop`'un kendine özgü, WorkManager'ın
+  tasarım gereği hayatta kalamayacağı bir OS kısıtlaması var.
+
+Erken durdurma özeti bu oturumda birkaç kez tekrar gözlemlendi: "Oturumu bitirdin" / "X dakika
+odaklandın" — suçlayıcı/olumsuz bir ifade yok, tutarlı.
+
+### GÖREV 4 — Servis durumu / isMonitoring doğruluğu
+
+- Aktif bir odak oturumunda `adb shell dumpsys activity services | grep -i focus` servisin
+  `isForeground=true` ile gerçekten çalıştığını doğruladı (temel doğruluk kontrolü, GEÇTİ).
+- **Sadece servisi (Activity/process'i öldürmeden) dıştan durdurmayı denedim** — bu, "Bekleyen Karar
+  #3"ün en dar/spesifik senaryosunu (servis tek başına ölür, UI hayatta kalır) izole test etmek
+  içindi: `adb shell am stopservice -n .../.service.FocusMonitorService` → **"Error stopping
+  service"** ile başarısız oldu (servis `exported="false"`, shell/adb dışarıdan bileşeni
+  hedefleyemiyor — beklenen bir Android güvenlik kısıtlaması, uygulama hatası değil).
+  `adb shell am kill <pkg>` de etkisiz kaldı (foreground service'i olan bir process `am kill`'in
+  hedefi olamıyor, sadece cached/arka plan process'leri öldürüyor). **Sonuç: bu dar senaryo adb ile
+  (root olmadan) tekrar üretilemedi** — Activity ve Service varsayılan olarak aynı process'i
+  paylaştığı için, birini öldürmeden diğerini öldürmek platform seviyesinde mümkün değil.
+- Ancak bu endişenin daha geniş ve gerçek dünyada çok daha olası tezahürü (tüm process ölümü sonrası
+  UI'ın yanıltıcı "izleniyor" göstermesi) GÖREV 3 sırasında bulundu ve düzeltildi (yukarıdaki "3
+  gerçek hata" bölümüne bakın). CLAUDE.md'nin orijinal mimari notu ("isMonitoring kayıtlı bir
+  bayrağı okuyor, canlı servis durumunu değil") hâlâ teknik olarak doğru ama artık en tehlikeli
+  somut sonucu (process ölümünden sonra sessizce duran izleme) giderildi.
+
+### GÖREV 5 — Pil (kısa versiyon)
+
+**Sonuç GÜVENİLİR DEĞİL** — adb erişimi için cihaz USB'ye bağlı kalmak zorundaydı ve
+`adb shell dumpsys battery` boyunca `USB powered: true` gösterdi; pil yüzdesi 10 dakikalık pencerede
+**%96'dan %97'ye ÇIKTI** (şarj oluyordu, tüketim değil). Yüzde bazlı bir sonuç bu yüzden anlamsız.
+`dumpsys batterystats --reset` çalıştırıldığında `Security exception: Package android does not
+belong to 2000` uyarısı çıktı (bazı OEM ROM'larında görülen zararsız bir mesaj, reset'in resettable
+sayaçlar için uygulanıp uygulanmadığı tam doğrulanamadı).
+
+Elde edilebilen tek anlamlı sinyal: `FocusMonitorService` ~10 dakika boyunca kesintisiz çalıştı,
+`dumpsys batterystats` çıktısında `Starts: 1, launches: 1` (yeniden başlama/çökme yok) ve anormal bir
+wakelock süresi gözlenmedi — kaba bir stabilite göstergesi ama pil tüketimi hakkında bir şey
+söylemiyor. **Gerçek bir pil ölçümü için cihazın adb sırasında kablosuz (TCP/IP) bağlı olması veya
+kullanıcının TESTING.md §4'teki 1 saatlik manuel testi kabloyu çıkararak yapması gerekiyor — bu
+otomatik oturumda yapılamadı.**
+
+### Kanıt dosyaları
+
+- `docs/test-evidence/gorev2-nudge-bildirimi-arka-plan.png`
+- `docs/test-evidence/gorev3-mola-bitti-bildirimi.png`

@@ -113,7 +113,52 @@ KASITLI OLARAK dokunulmadı/istenmedi — amaç, bu bilgiler eklendiğinde tek y
 - **CLAUDE.md "Bekleyen Kararlar" bölümündeki dört maddeye DOKUNULMADI** — kullanıcı talimatı gereği, bu görevle ilgileri yoktu. Hepsi launch-checklist.md § 2-3'te referans veriliyor ama içerikleri değiştirilmedi.
 
 ## Bekleyen Kararlar / Test Aşamasında Gözden Geçirilecekler
-- FocusMonitorService'teki UsageStatsManager polling aralığı şu an 3 saniye. Fiziksel cihaz testinde (gecikme + 1 saatlik pil ölçümü) sonuçlar kötü çıkarsa 8-10 saniyeye çıkarılması değerlendirilecek. Bilinçli olarak şimdilik değiştirilmedi.
+- FocusMonitorService'teki UsageStatsManager polling aralığı şu an 3 saniye. **2026-09-02 fiziksel
+  cihaz testinde DOĞRULANDI**: 3 farklı uygulamada ölçülen gerçek gecikme 885-2684ms (ortalama
+  ~1545ms), hepsi beklenen aralıkta — bkz. TESTING.md "Otomatik Test Sonuçları" GÖREV 2. 8-10sn'ye
+  çıkarmayı gerektiren kötü bir sonuç YOK, 3sn'de kalması kararı bu veriyle doğrulandı. (Pil tüketimi
+  hâlâ gerçek anlamda ölçülemedi — cihaz USB'ye bağlıyken şarj olduğu için o kısım açık kaldı.)
 - ClaudeTaskBreakdownProvider gerçek bir API anahtarıyla hiç test edilmedi (bkz. yukarıdaki Faz 2 notu). Gerçek anahtar eklendiğinde istek/yanıt formatının Anthropic Messages API ile uyumlu olduğu doğrulanmalı; ilk denemede hata alınırsa önce `parseSteps` içindeki JSON çıkarma mantığı (Claude'un yanıtı beklenenden farklı bir formatta sarmalaması ihtimaline karşı) kontrol edilmeli.
-- FocusViewModel'deki "izleniyor mu" göstergesi gerçek FocusMonitorService durumunu değil, Room'daki açık FocusSession satırını (kaydedilmiş bir bayrağı) okuyor (bkz. Faz 3 notu). Servis sistem tarafından öldürülürse UI yanıltıcı olabilir. Bilinçli olarak şimdilik değiştirilmedi — manuel test turunda değerlendirilecek.
+- FocusViewModel'deki "izleniyor mu" göstergesi gerçek FocusMonitorService durumunu değil, Room'daki
+  açık FocusSession satırını (kaydedilmiş bir bayrağı) okuyor. **2026-09-02 fiziksel cihaz testinde
+  bunun en tehlikeli somut sonucu bulundu ve DÜZELTİLDİ**: process öldürülüp yeniden açıldığında
+  (restore akışı) FOCUS fazında `FocusMonitorService` hiç yeniden başlatılmıyordu — UI "izleniyor"
+  gösterirken gerçek izleme sessizce durmuş oluyordu (bkz. TESTING.md "3 gerçek hata" #3,
+  `FocusViewModel.restoreTimerIfNeeded()`). Mimari not hâlâ teknik olarak geçerli (isMonitoring canlı
+  servis durumunu DEĞİL, kayıtlı bir bayrağı okumaya devam ediyor) ama process-restart senaryosu artık
+  doğru. "Servis tek başına ölür, Activity/process hayatta kalır" gibi daha dar bir senaryo adb ile
+  (root olmadan, `am stopservice`/`am kill` ikisi de başarısız oldu) test edilemedi — bkz. TESTING.md
+  GÖREV 4.
 - RevenueCatSubscriptionRepository gerçek bir RevenueCat anahtarı/ürünüyle hiç test edilmedi (bkz. yukarıdaki Faz 5 notu). Gerçek anahtar ve Play Console ürünleri eklendiğinde satın alma, geri yükleme ve entitlement senkronizasyonunun uçtan uca çalıştığı doğrulanmalı.
+
+### 2026-09-02 — Fiziksel cihaz otomatik test oturumu (otonom oturum)
+Amaç: 5 bekleyen riskten 4'ünü (RevenueCat hariç) adb ile fiziksel cihazda mümkün olduğunca otomatik
+test etmek. Detaylı sonuçlar TESTING.md "Otomatik Test Sonuçları" bölümünde; burada sadece kod
+değişikliği gerektiren kararlar özetleniyor.
+- **`domain/timer/QuickTestMode.kt` eklendi**: odak/mola sürelerini debug build'de saniyelere
+  zorlayan bir geçit, `BuildConfig.DEBUG` ile korunuyor (release'de her zaman no-op). Tetikleyicisi
+  (`app/src/debug/java/.../debug/QuickTestModeReceiver.kt` + `app/src/debug/AndroidManifest.xml`)
+  AYRI bir debug kaynak setinde yaşıyor — release manifest'inde bileşen hiç yok, hem taze
+  `assembleDebug` hem taze `assembleRelease` merge edilmiş manifestleri karşılaştırılarak doğrulandı.
+  İki bağımsız güvenlik katmanı (kod + kaynak seti ayrımı) kasıtlı bir tasarım kararı.
+- **`SettingsScreen`'e `verticalScroll` eklendi** — Column'da scroll modifier'ı yoktu, test cihazının
+  çözünürlüğünde süre kaydırıcıları ve "Dağıtıcı uygulamaları yönet" satırı tamamen erişilemezdi.
+  Gerçek bir kullanıcı-engelleyici bug, test sırasında keşfedilip düzeltildi.
+- **`MainActivity`'ye `POST_NOTIFICATIONS` (Android 13+) çalışma zamanı isteği eklendi** — daha önce
+  hiç istenmiyordu, bu yüzden fiziksel cihazda TÜM bildirimler (nazik hatırlatma, "Odak modu aktif",
+  "Mola bitti") OS tarafından sessizce engelleniyordu. `dumpsys package`/`dumpsys notification` ile
+  doğrulandı. `onCreate`'te SDK ≥ 33 ise `ActivityResultContracts.RequestPermission()` ile isteniyor,
+  karmaşık bir "neden gerekli" ekranı v1 kapsamı dışı bırakıldı.
+- **`FocusViewModel.restoreTimerIfNeeded()` düzeltildi** — yukarıdaki "Bekleyen Kararlar" notuna
+  bakın. FOCUS fazında restore edilirken artık `FocusMonitorService.start()` + `_isMonitoring.value =
+  true` çağrılıyor.
+- Test edilen 3 uygulamadan biri (X/Twitter) giriş ekranına düştüğü için adb ile otomatik
+  ilerletilemedi, Chrome ile değiştirildi — gerçek bir uygulama sınırlaması değil, sadece bu test
+  oturumunun bir kısıtlaması.
+- `adb shell am force-stop` ile `mola bitti` bildirimi test edilemedi (Android'in force-stop'u
+  "durdurulmuş durum"a sokup TÜM zamanlanmış işleri iptal etmesi nedeniyle — platform kısıtlaması,
+  uygulama hatası değil). Gerçek bir süreç ölümüne (`kill -9`, force-stop DEĞİL) daha yakın bir
+  testte WorkManager güvenilirlik düzeltmesinin çalıştığı doğrulandı.
+- Pil tüketimi ölçümü bu oturumda da (Faz 0'daki gibi) güvenilir şekilde YAPILAMADI — adb için cihaz
+  USB'ye bağlı kalmak zorunda, bu da şarj oluyor olması demek (yüzde 10dk'da %96→%97 çıktı). Gerçek
+  ölçüm kablosuz adb veya kullanıcının kabloyu çıkararak yapacağı manuel 1 saatlik testle mümkün.
