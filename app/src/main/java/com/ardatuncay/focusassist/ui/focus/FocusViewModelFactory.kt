@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.ardatuncay.focusassist.data.repository.DistractorAppRepository
 import com.ardatuncay.focusassist.data.repository.FocusSessionRepository
 import com.ardatuncay.focusassist.data.repository.TaskRepository
+import com.ardatuncay.focusassist.data.repository.TimerStateRepository
 import com.ardatuncay.focusassist.data.repository.UserPreferencesRepository
 
 class FocusViewModelFactory(
@@ -13,7 +14,8 @@ class FocusViewModelFactory(
     private val focusSessionRepository: FocusSessionRepository,
     private val taskRepository: TaskRepository,
     private val distractorAppRepository: DistractorAppRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val timerStateRepository: TimerStateRepository
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         @Suppress("UNCHECKED_CAST")
@@ -22,7 +24,8 @@ class FocusViewModelFactory(
             focusSessionRepository,
             taskRepository,
             distractorAppRepository,
-            userPreferencesRepository
+            userPreferencesRepository,
+            timerStateRepository
         ) as T
     }
 }

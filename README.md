@@ -146,11 +146,26 @@ algoritması. Sadece 3 sabit ton seçeneği var, hiçbiri kullanıcı davranış
   YOK. `TaskUiStatus` enum'unda ceza ima eden bir değer (FAILED/OVERDUE/MISSED) kasıtlı olarak yok —
   bu, `TaskStatusEvaluatorTest`'te açıkça test ediliyor.
 
-**Bilinen sınırlama**: mola zamanlayıcısı bir foreground service değil, `FocusViewModel`'in
-`viewModelScope`'unda çalışan bir ticker — uygulama işlemi mola sırasında sistem tarafından
-öldürülürse "Mola bitti" bildirimi gelmeyebilir. Odak fazı (dikkat dağınıklığı algılama) hâlâ
-`FocusMonitorService` foreground service'i tarafından güvence altında; sadece mola bu garantiye sahip
-değil. Bilinçli bir kapsam kararı — bkz. CLAUDE.md.
+### Mola Bildirimi Güvenilirlik Düzeltmesi
+
+İlk Faz 4 implementasyonunda "Mola bitti" bildirimi sadece bellekteki bir coroutine ticker'a bağlıydı
+— uygulama işlemi mola sırasında (hatta odak fazının ortasında) öldürülürse bildirim hiç gelmiyordu.
+Bunu çözmek için iki mekanizma eklendi:
+
+1. **Kalıcı zamanlayıcı state'i (Room, `timer_state` tablosu)**: aktif fazın (ODAK/MOLA) başlangıç
+   zamanı ve odak/mola süreleri kaydediliyor. Uygulama process death sonrası yeniden açıldığında
+   `domain/timer/TimerStateReconstructor` (saf Kotlin, unit test edilebilir) "şimdi - başlangıç"
+   hesabıyla doğru kalan süreyi/fazı yeniden kuruyor — hem ODAK'tan MOLA'ya kaskad geçişi hem "her iki
+   faz da çoktan bitmiş, boşta dön" durumunu doğru ele alıyor.
+2. **WorkManager (`BreakOverWorker`)**: "Mola bitti" bildirimi, oturum BAŞLADIĞI anda (mola başladığında
+   değil) gecikmesi (odak + mola süresi) olacak şekilde `enqueueUniqueWork` ile kuyruğa alınıyor — bu
+   sayede uygulama odak fazının ortasında kapatılıp bir daha hiç açılmasa bile bildirim WorkManager'ın
+   kendi kalıcı (SQLite tabanlı, process/reboot'tan bağımsız) zamanlayıcısı üzerinden gösterilir.
+   Bellekteki ticker artık kendi bildirimini GÖSTERMİYOR (sadece kalıcı state'i temizliyor) — tek
+   bildirim kaynağı `BreakOverWorker.doWork()`, çift bildirim riski yok. Kullanıcı erken durdurursa
+   veya yeni bir oturum başlarsa iş iptal ediliyor/değiştiriliyor (`ExistingWorkPolicy.REPLACE`).
+
+Manuel test adımları TESTING.md § 8.4'te (uygulamayı tamamen kapatıp bildirimi bekleme senaryosu dahil).
 
 ## Privacy Policy
 

@@ -8,6 +8,7 @@ import com.ardatuncay.focusassist.data.repository.DistractorAppRepository
 import com.ardatuncay.focusassist.data.repository.FocusSessionRepository
 import com.ardatuncay.focusassist.data.repository.TaskBreakdownRepository
 import com.ardatuncay.focusassist.data.repository.TaskRepository
+import com.ardatuncay.focusassist.data.repository.TimerStateRepository
 import com.ardatuncay.focusassist.data.repository.UserPreferencesRepository
 import com.ardatuncay.focusassist.domain.breakdown.TaskBreakdownProvider
 import com.ardatuncay.focusassist.service.NotificationHelper
@@ -21,6 +22,7 @@ class FocusAssistApplication : Application() {
     val focusSessionRepository: FocusSessionRepository by lazy { FocusSessionRepository(database.focusSessionDao()) }
     val userPreferencesRepository: UserPreferencesRepository by lazy { UserPreferencesRepository(database.userPreferencesDao()) }
     val distractorAppRepository: DistractorAppRepository by lazy { DistractorAppRepository(database.distractorAppDao()) }
+    val timerStateRepository: TimerStateRepository by lazy { TimerStateRepository(database.timerStateDao()) }
 
     // BuildConfig.ANTHROPIC_API_KEY boşsa (gerçek anahtar girilmediyse) bulut sağlayıcı hiç
     // oluşturulmaz; TaskBreakdownRepository bunu null görüp doğrudan yerel kural motorunu kullanır

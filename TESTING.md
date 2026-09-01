@@ -157,6 +157,33 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 3. Görevi tamamlandı işaretle — nötr "bekliyor" durumunun kaybolup normal tamamlandı görünümüne
    (üstü çizili) döndüğünü doğrula.
 
+### 8.4 Mola Bildirimi Güvenilirlik Düzeltmesi (uygulama kapalıyken/süreç öldürüldüğünde)
+
+Bu, Faz 4'ün bir güvenilirlik düzeltmesi — "Mola bitti" bildirimi artık WorkManager ile (kalıcı,
+process/reboot'tan bağımsız) planlanıyor, sadece bellekteki ticker'a bağlı değil.
+
+1. **Ayarlar**'da odak süresini **1 dakika**, mola süresini **1 dakika** yap (hızlı test için).
+2. **Odak** sekmesinde bir oturum başlat.
+3. **Hemen** (odak fazı daha bitmeden), uygulamayı son uygulamalar listesinden tamamen kapat (kaydırıp
+   kapat — sadece ana ekrana dönme değil, süreci gerçekten öldür). Cihaz üreticine göre bu bazen
+   "arka plan uygulamalarını sınırla" ayarını kapatmayı gerektirebilir.
+4. Yaklaşık 2 dakika bekle (1dk odak + 1dk mola), uygulamayı **açmadan**: "Mola bitti" bildiriminin
+   geldiğini doğrula. Bu, WorkManager işinin oturum BAŞLADIĞI anda (mola başladığında değil) toplam
+   gecikmeyle kuyruğa alındığını doğruluyor — uygulama süreci hayatta olmasa bile çalışması gerekiyor.
+5. Bildirime dokunmadan uygulamayı aç: zamanlayıcının **boşta** (görev seçme ekranı) durumda olduğunu,
+   "sanki hâlâ mola sürüyormuş" gibi görünmediğini doğrula.
+6. Aynı testi tekrarla ama bu sefer mola başlamadan (odak fazındayken) **Odak modunu durdur**'a dokun:
+   birkaç dakika sonra HİÇBİR "Mola bitti" bildirimi gelmemeli (WorkManager işi iptal edilmiş olmalı).
+7. Bir oturum başlat, uygulamayı **kapatmadan** arka plana al (ana ekrana dön, süreci öldürme), odak
+   fazı bitene kadar bekle: zamanlayıcının otomatik olarak mola fazına geçtiğini (uygulamayı tekrar
+   açtığında görebilirsin) doğrula, mola bitince tek bir "Mola bitti" bildirimi gelmeli (ÇİFT bildirim
+   gelmemeli — hem bellekteki ticker hem WorkManager aynı anda tetiklenebileceği için bu önemli bir
+   kontrol).
+8. **Cihaz yeniden başlatma (reboot) senaryosu bu ortamda test EDİLEMEDİ** — WorkManager'ın kalıcı işleri
+   dokümantasyonuna göre reboot sonrası da hayatta kalması gerekiyor (kütüphanenin kendi manifest'i bunu
+   otomatik halleder, ek bir izin/kod gerekmez), ama bunu gerçek bir cihazda fiilen doğrulaman gerekiyor:
+   mola başlat, hemen cihazı yeniden başlat, bildirim yine de gelsin mi diye bekle.
+
 ## Bilinen Sınırlamalar (v1 spike)
 
 - Polling aralığı sabit 3sn, bilinçli olarak değiştirilmedi (bkz. CLAUDE.md "Bekleyen Kararlar" —
@@ -165,5 +192,5 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 - `ClaudeTaskBreakdownProvider` bu geliştirme oturumunda gerçek bir API anahtarıyla hiç test edilmedi (bkz. CLAUDE.md Faz 2 notları). İlk denemede beklenmedik bir hata alırsan `parseSteps` fonksiyonundaki JSON çıkarma mantığını kontrol et.
 - `FocusViewModel`, "odak modu aktif mi" durumunu sadece Room'daki açık bir `FocusSession` satırı olup olmadığına bakarak belirliyor — gerçek `FocusMonitorService`'in çalışıp çalışmadığını değil. Uygulama işlemi (process) servis çalışırken sistem tarafından öldürülürse UI "aktif" göstermeye devam edebilir ama bildirim gelmeyebilir. v1 spike için kabul edilebilir bir sınırlama; gerçek cihazda uzun süreli testte bu senaryoya dikkat et.
 - Faz 3'ün "Göreve dön" aksiyonu `FLAG_ACTIVITY_NEW_TASK/CLEAR_TOP` ile MainActivity'yi açıyor; bazı OEM'lerin agresif arka plan kısıtlamalarında (ör. bazı Xiaomi/Huawei cihazları) davranış farklı olabilir — test ederken not al.
-- Faz 4'teki mola zamanlayıcısı bir foreground service DEĞİL — `FocusViewModel`'in `viewModelScope`'unda çalışan bir coroutine ticker. Bu, odak fazının aksine (ki `FocusMonitorService` tarafından güvence altına alınıyor) uygulama işlemi (process) mola sırasında sistem tarafından öldürülürse "Mola bitti" bildiriminin gelmeyebileceği anlamına gelir. Bilinçli bir kapsam sınırlaması — mola için ayrı bir foreground service kurmak bu fazın gereksinimine göre aşırı mühendislik olurdu. Uzun molalarda (>15dk) uygulamayı arka planda tutup test et.
+- ~~Faz 4'teki mola zamanlayıcısı bir foreground service DEĞİL...~~ **ÇÖZÜLDÜ** (bkz. CLAUDE.md "Yeni Kararlar" — WorkManager güvenilirlik düzeltmesi): "Mola bitti" bildirimi artık `BreakOverWorker` (WorkManager) ile, oturum başladığı anda (odak+mola gecikmesiyle) kuyruğa alınıyor — uygulama süreci mola sırasında öldürülse bile bildirim gelir. Görsel zamanlayıcı UI'ı hâlâ bellekte tutuluyor ama artık Room'daki `timer_state` tablosundan yeniden kurulabiliyor (bkz. TESTING.md § 8.4).
 - `TaskUiStatus.WAITING` eşiği (3 gün) Task'ın bir bitiş tarihi olmadığı için "oluşturulma zamanına göre" hesaplanıyor — gerçek bir "kaçırılmış görev" kavramı değil, sadece "bir süredir listede duran görev" için nötr bir görsel ipucu. Gerçek bir due-date özelliği eklenirse bu mantık gözden geçirilmeli.

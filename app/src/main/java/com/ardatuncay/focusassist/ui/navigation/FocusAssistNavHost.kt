@@ -123,7 +123,8 @@ fun FocusAssistNavHost(app: FocusAssistApplication, openFocusRequested: MutableS
                         focusSessionRepository = app.focusSessionRepository,
                         taskRepository = app.taskRepository,
                         distractorAppRepository = app.distractorAppRepository,
-                        userPreferencesRepository = app.userPreferencesRepository
+                        userPreferencesRepository = app.userPreferencesRepository,
+                        timerStateRepository = app.timerStateRepository
                     )
                 )
                 FocusScreen(viewModel)

@@ -8,11 +8,13 @@ import com.ardatuncay.focusassist.data.local.dao.DistractorAppDao
 import com.ardatuncay.focusassist.data.local.dao.FocusSessionDao
 import com.ardatuncay.focusassist.data.local.dao.TaskBreakdownCacheDao
 import com.ardatuncay.focusassist.data.local.dao.TaskDao
+import com.ardatuncay.focusassist.data.local.dao.TimerStateDao
 import com.ardatuncay.focusassist.data.local.dao.UserPreferencesDao
 import com.ardatuncay.focusassist.data.local.entity.DistractorAppEntity
 import com.ardatuncay.focusassist.data.local.entity.FocusSessionEntity
 import com.ardatuncay.focusassist.data.local.entity.TaskBreakdownCacheEntity
 import com.ardatuncay.focusassist.data.local.entity.TaskEntity
+import com.ardatuncay.focusassist.data.local.entity.TimerStateEntity
 import com.ardatuncay.focusassist.data.local.entity.UserPreferencesEntity
 
 @Database(
@@ -21,9 +23,10 @@ import com.ardatuncay.focusassist.data.local.entity.UserPreferencesEntity
         FocusSessionEntity::class,
         UserPreferencesEntity::class,
         TaskBreakdownCacheEntity::class,
-        DistractorAppEntity::class
+        DistractorAppEntity::class,
+        TimerStateEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun userPreferencesDao(): UserPreferencesDao
     abstract fun taskBreakdownCacheDao(): TaskBreakdownCacheDao
     abstract fun distractorAppDao(): DistractorAppDao
+    abstract fun timerStateDao(): TimerStateDao
 
     companion object {
         private const val DATABASE_NAME = "focusassist.db"

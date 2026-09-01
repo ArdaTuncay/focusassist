@@ -6,14 +6,16 @@ import androidx.lifecycle.viewModelScope
 import com.ardatuncay.focusassist.data.repository.DistractorAppRepository
 import com.ardatuncay.focusassist.data.repository.FocusSessionRepository
 import com.ardatuncay.focusassist.data.repository.TaskRepository
+import com.ardatuncay.focusassist.data.repository.TimerStateRepository
 import com.ardatuncay.focusassist.data.repository.UserPreferencesRepository
 import com.ardatuncay.focusassist.domain.timer.FocusTimerEngine
 import com.ardatuncay.focusassist.domain.timer.TimerPhase
 import com.ardatuncay.focusassist.domain.timer.TimerState
+import com.ardatuncay.focusassist.service.BreakOverWorker
 import com.ardatuncay.focusassist.service.FocusMonitorService
-import com.ardatuncay.focusassist.service.NotificationHelper
 import com.ardatuncay.focusassist.service.UsageAccessPermission
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +23,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Bir odak oturumu (erken durdurulmuş veya doğal tamamlanmış) bittiğinde gösterilecek nötr özet — bkz. FocusScreen. */
@@ -32,7 +33,8 @@ class FocusViewModel(
     private val focusSessionRepository: FocusSessionRepository,
     taskRepository: TaskRepository,
     distractorAppRepository: DistractorAppRepository,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val timerStateRepository: TimerStateRepository
 ) : AndroidViewModel(application) {
 
     // "İzleniyor mu" göstergesi bilinçli olarak Room'daki açık FocusSession satırına bakıyor,
@@ -69,8 +71,14 @@ class FocusViewModel(
     private var tickerJob: Job? = null
 
     init {
+        // DEĞİŞTİRİLMEDİ — bkz. CLAUDE.md "Bekleyen Kararlar".
         viewModelScope.launch {
             _isMonitoring.value = focusSessionRepository.getActiveSession() != null
+        }
+        // Güvenilirlik düzeltmesi: uygulama process death sonrası (veya sadece arka plandan) yeniden
+        // açıldığında, kalıcı zamanlayıcı state'inden kaldığı yerden devam et.
+        viewModelScope.launch {
+            restoreTimerIfNeeded()
         }
     }
 
@@ -101,6 +109,11 @@ class FocusViewModel(
             timerEngine = null
             _timerState.value = null
 
+            // Güvenilirlik düzeltmesi: kullanıcı odağı/molayı erken bitirdi — hayalet bir "mola bitti"
+            // bildirimi gitmesin diye hem kalıcı state'i hem bekleyen WorkManager işini temizle.
+            timerStateRepository.clear()
+            BreakOverWorker.cancel(getApplication())
+
             // Aktif bir oturum vardıysa (mola sırasında zaten yoktur, çünkü FOCUS fazı bitince
             // otomatik kapatılıyor) nötr bir özet göster — "kaçırdın/başarısız" değil, sadece
             // ne kadar odaklandığı (guilt-free ilkesi, roadmap.md Faz 4).
@@ -115,14 +128,30 @@ class FocusViewModel(
         _sessionSummary.value = null
     }
 
-    private fun startTimer(focusMinutes: Int, breakMinutes: Int) {
-        val engine = FocusTimerEngine(
-            focusDurationMillis = focusMinutes * 60_000L,
-            breakDurationMillis = breakMinutes * 60_000L
-        )
+    private suspend fun startTimer(focusMinutes: Int, breakMinutes: Int) {
+        val focusMillis = focusMinutes * 60_000L
+        val breakMillis = breakMinutes * 60_000L
+        val engine = FocusTimerEngine(focusDurationMillis = focusMillis, breakDurationMillis = breakMillis)
         timerEngine = engine
         _timerState.value = engine.start()
 
+        // Güvenilirlik düzeltmesi: kalıcı state'i faz başlangıcında yaz (her tick'te DEĞİL — kalan
+        // süre her zaman "şimdi - başlangıç" hesabından türetilebiliyor, bkz. TimerStateReconstructor).
+        timerStateRepository.save(
+            phase = TimerPhase.FOCUS,
+            phaseStartedAtMillis = System.currentTimeMillis(),
+            focusDurationMillis = focusMillis,
+            breakDurationMillis = breakMillis
+        )
+        // "Mola bitti" bildirimi mola BAŞLADIĞINDA değil, oturum başladığı anda (gecikme = odak + mola
+        // süresi) kuyruğa alınıyor — uygulama odak fazının ortasında kapatılıp bir daha hiç açılmasa
+        // bile bildirim WorkManager tarafından güvenceli şekilde gösterilsin diye.
+        BreakOverWorker.schedule(getApplication(), focusMillis + breakMillis)
+
+        runTicker(engine)
+    }
+
+    private fun runTicker(engine: FocusTimerEngine) {
         tickerJob?.cancel()
         tickerJob = viewModelScope.launch {
             var lastTick = System.currentTimeMillis()
@@ -154,15 +183,48 @@ class FocusViewModel(
         }
     }
 
+    /**
+     * Uygulama açılışında kalıcı zamanlayıcı state'ini okuyup kaldığı yerden devam ettirir.
+     * Hem odak hem mola bitmişse (ör. uygulama ertesi gün açıldı) hiçbir şey göstermez — sanki hâlâ
+     * mola sürüyormuş gibi bir izlenim vermez.
+     */
+    private suspend fun restoreTimerIfNeeded() {
+        val restored = timerStateRepository.restore()
+        if (restored == null) {
+            timerStateRepository.clear() // olası tutarsız/eski bir satır varsa temizle, no-op'sa zararsız
+            return
+        }
+
+        if (restored.state.phase == TimerPhase.BREAK) {
+            // Odak fazı doğal olarak bitmiş ama uygulama kapalıyken ticker çalışamadığı için Room'daki
+            // FocusSession hâlâ açık kalmış olabilir — şimdi sonlandır (endActiveSession no-op-safe).
+            focusSessionRepository.endActiveSession()
+            _isMonitoring.value = false
+        }
+
+        val engine = FocusTimerEngine(
+            focusDurationMillis = restored.focusDurationMillis,
+            breakDurationMillis = restored.breakDurationMillis
+        )
+        timerEngine = engine
+        _timerState.value = restored.state
+        runTicker(engine)
+    }
+
     /** Odak süresi doğal olarak (kullanıcı erken durdurmadan) bittiğinde çağrılır — mola başlıyor. */
     private suspend fun onFocusPhaseCompleted() {
         focusSessionRepository.endActiveSession()
         FocusMonitorService.stop(getApplication())
         _isMonitoring.value = false
+        // Kalıcı state'e YENİDEN YAZMIYORUZ — TimerStateReconstructor, orijinal FOCUS başlangıç
+        // kaydından "artık BREAK fazındayız" sonucunu her seferinde doğru şekilde türetiyor.
     }
 
     private fun onBreakPhaseCompleted() {
-        NotificationHelper.showBreakOverNotification(getApplication())
+        // Bildirim burada GÖSTERİLMİYOR — tek kaynak BreakOverWorker (WorkManager). Uygulama açıkken
+        // burada da göstermek, WorkManager'ın zaten aynı ana planladığı bildirimle çift bildirime yol
+        // açardı. Burada sadece kalıcı state temizleniyor.
+        viewModelScope.launch { timerStateRepository.clear() }
     }
 
     override fun onCleared() {
