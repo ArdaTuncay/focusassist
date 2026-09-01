@@ -17,6 +17,9 @@ data class UserPreferencesEntity(
     @PrimaryKey val id: Int = SINGLETON_ID,
     val distractionNudgesEnabled: Boolean = true,
     val nudgePollingIntervalSeconds: Int = 3,
+    // Faz 4: kullanıcı Ayarlar'dan serbestçe değiştirebiliyor (Tiimo'nun "ayarlanamayan mola"
+    // şikayetinden kaçınmak için, bkz. research-report.md). Sabit 25/5 Pomodoro DEĞİL, varsayılan.
+    val focusDurationMinutes: Int = 25,
     val breakDurationMinutes: Int = 5,
     // InterventionTone.name olarak saklanıyor (bkz. domain/intervention/InterventionTone.kt).
     val interventionTone: String = "GENTLE",

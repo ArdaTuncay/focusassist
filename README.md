@@ -34,6 +34,7 @@ app/src/main/java/com/ardatuncay/focusassist/
 ├── domain/model/        # UI/ViewModel'in gördüğü saf Kotlin modelleri
 ├── domain/breakdown/    # TaskBreakdownProvider arayüzü + yerel kural motoru
 ├── domain/intervention/ # Müdahale planlama: ton, mesaj, cooldown/throttle (Android'e bağımsız, saf Kotlin)
+├── domain/timer/        # Odak/mola zamanlayıcı durum makinesi (Android'e bağımsız, saf Kotlin)
 ├── service/             # UsageStatsManager polling, foreground service, bildirimler, yüklü uygulama listesi
 ├── billing/             # RevenueCat kurulum placeholder'ı
 └── ui/                  # Compose ekranları (tasklist, focus, breakdown, settings, distractors), tema, navigasyon
@@ -124,6 +125,32 @@ Room'da saklanıyor). Akış:
 
 **Kasıtlı olarak yapılmadı** (roadmap.md'de v2'ye ertelenmiş): öğrenen/kişiselleşen müdahale
 algoritması. Sadece 3 sabit ton seçeneği var, hiçbiri kullanıcı davranışına göre uyum sağlamıyor.
+
+## Zamanlayıcı ve Guilt-Free Tasarım (Faz 4)
+
+- **Görsel zamanlayıcı**: `CircularTimerView` — sade bir Canvas çizimi (dolan dairesel halka + mm:ss
+  geri sayım), animasyon API'si kullanmıyor. `domain/timer/FocusTimerEngine` durum geçişlerini
+  yönetiyor (Android'e bağımsız, saf Kotlin, unit test edilebiliyor).
+- **Odak → Mola geçişi otomatik, Mola → Odak geçişi DEĞİL**: odak süresi dolunca zamanlayıcı otomatik
+  molaya geçiyor (nazik bir "mola zamanı" bildirimi yerine sessizce arayüz değişiyor); mola bitince
+  nazik bir **"Mola bitti"** bildirimi geliyor ama yeni bir odak oturumu OTOMATİK başlamıyor —
+  kullanıcı ne zaman hazır olduğuna kendi karar veriyor (guilt-free ilkesi).
+- **Ayarlanabilir süreler**: Ayarlar ekranında iki kaydırıcı (odak: 5-90dk, mola: 1-30dk), sabit
+  seçenekler değil — Tiimo'nun "ayarlanamayan mola" şikayetinden kaçınmak için (bkz.
+  research-report.md). `UserPreferencesEntity.focusDurationMinutes`/`breakDurationMinutes`.
+- **Erken durdurma → nötr özet**: kullanıcı bir odak oturumunu süre dolmadan durdurursa, "Oturumu
+  bitirdin. X dakika odaklandın." diyaloğu çıkar — "erken bıraktın"/"tamamlanmadı" gibi bir ifade yok.
+- **Guilt-free görev listesi**: `TaskUiStatus`/`TaskStatusEvaluator` — Task'ın bir bitiş tarihi
+  olmadığı için "kaçırılmış görev" yerine, 3 günden uzun süredir tamamlanmamış görevler için nötr bir
+  `WAITING` durumu var (hafif arka plan tonu + "Bu görev bekliyor" metni). Kırmızı/ünlem/"kaçırdın"
+  YOK. `TaskUiStatus` enum'unda ceza ima eden bir değer (FAILED/OVERDUE/MISSED) kasıtlı olarak yok —
+  bu, `TaskStatusEvaluatorTest`'te açıkça test ediliyor.
+
+**Bilinen sınırlama**: mola zamanlayıcısı bir foreground service değil, `FocusViewModel`'in
+`viewModelScope`'unda çalışan bir ticker — uygulama işlemi mola sırasında sistem tarafından
+öldürülürse "Mola bitti" bildirimi gelmeyebilir. Odak fazı (dikkat dağınıklığı algılama) hâlâ
+`FocusMonitorService` foreground service'i tarafından güvence altında; sadece mola bu garantiye sahip
+değil. Bilinçli bir kapsam kararı — bkz. CLAUDE.md.
 
 ## Privacy Policy
 

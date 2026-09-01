@@ -12,6 +12,8 @@
     <string name="notification_channel_nudge_name">Nazik hatırlatmalar</string>
     <string name="notification_channel_nudge_desc">Dikkat dağıtıcı bir uygulama açtığında gösterilen nazik hatırlatma.</string>
     <string name="notification_nudge_return_action">Göreve dön</string>
+    <string name="notification_break_over_title">Mola bitti</string>
+    <string name="notification_break_over_text">Hazır olduğunda tekrar odaklanmaya başlayabilirsin.</string>
 
     <string name="task_list_title">Görevlerim</string>
     <string name="task_list_empty">Henüz görev yok. Eklemek için + düğmesine dokun.</string>
@@ -19,15 +21,24 @@
     <string name="task_add_cd">Görev ekle</string>
     <string name="task_delete_cd">Görevi sil</string>
     <string name="task_breakdown_cd">Adımlara böl</string>
+    <string name="task_status_waiting">Bu görev bekliyor</string>
 
     <string name="focus_screen_title">Odak Modu</string>
     <string name="focus_usage_access_needed">Dikkat dağınıklığı algılama için Kullanım Erişimi izni gerekli.</string>
     <string name="focus_grant_usage_access">İzin ver</string>
     <string name="focus_start">Odak modunu başlat</string>
     <string name="focus_stop">Odak modunu durdur</string>
+    <string name="focus_skip_break">Molayı bitir</string>
     <string name="focus_task_picker_label">Ne üzerinde çalışıyorsun? (opsiyonel)</string>
     <string name="focus_task_picker_none">Genel odaklanma (görev seçmeden)</string>
     <string name="focus_no_distractors_warning">Henüz dağıtıcı uygulama seçmedin — bildirim gönderilemez. Ayarlar\'dan ekleyebilirsin.</string>
+    <string name="focus_phase_focus_label">Odaklanıyorsun</string>
+    <string name="focus_phase_break_label">Mola zamanı</string>
+    <string name="focus_planned_duration_format">%1$d dakikalık bir odak oturumu başlayacak</string>
+
+    <string name="session_summary_title">Oturumu bitirdin</string>
+    <string name="session_summary_text_format">%1$d dakika odaklandın.</string>
+    <string name="session_summary_dismiss">Tamam</string>
 
     <string name="settings_screen_title">Ayarlar</string>
     <string name="settings_nudges_enabled">Dikkat dağınıklığı bildirimleri</string>
@@ -35,6 +46,9 @@
     <string name="settings_cooldown_title">Bildirim sıklığı</string>
     <string name="settings_cooldown_minutes_format">En fazla %1$d dakikada bir</string>
     <string name="settings_manage_distractors">Dağıtıcı uygulamaları yönet</string>
+    <string name="settings_focus_duration_title">Odak süresi</string>
+    <string name="settings_break_duration_title">Mola süresi</string>
+    <string name="settings_duration_minutes_format">%1$d dakika</string>
 
     <string name="distractor_apps_title">Dağıtıcı Uygulamalar</string>
     <string name="distractor_apps_hint">Odak modu aktifken bu uygulamalardan birine geçersen nazik bir hatırlatma alırsın.</string>

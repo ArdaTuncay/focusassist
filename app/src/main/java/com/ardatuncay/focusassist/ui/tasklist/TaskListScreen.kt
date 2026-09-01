@@ -1,5 +1,6 @@
 package com.ardatuncay.focusassist.ui.tasklist
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
 import com.ardatuncay.focusassist.domain.model.Task
+import com.ardatuncay.focusassist.domain.model.TaskStatusEvaluator
+import com.ardatuncay.focusassist.domain.model.TaskUiStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,25 +102,44 @@ private fun EmptyState(padding: PaddingValues) {
 
 @Composable
 private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit, onBreakdown: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(checked = task.isDone, onCheckedChange = { onToggle() })
-        Text(
-            text = task.title,
-            style = MaterialTheme.typography.bodyLarge.let {
-                if (task.isDone) it.copy(textDecoration = TextDecoration.LineThrough) else it
-            },
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = onBreakdown) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.task_breakdown_cd))
+    // Guilt-free ilkesi (roadmap.md Faz 4): uzun süredir tamamlanmamış görevler için kırmızı/ünlem/
+    // "kaçırdın" YOK — sadece hafif bir arka plan tonu ve nötr bir "bekliyor" metni.
+    val status = TaskStatusEvaluator.evaluate(task)
+    val rowBackground = if (status == TaskUiStatus.WAITING) {
+        MaterialTheme.colorScheme.surfaceVariant
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    Column(modifier = Modifier.fillMaxWidth().background(rowBackground)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = task.isDone, onCheckedChange = { onToggle() })
+            Text(
+                text = task.title,
+                style = MaterialTheme.typography.bodyLarge.let {
+                    if (task.isDone) it.copy(textDecoration = TextDecoration.LineThrough) else it
+                },
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onBreakdown) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.task_breakdown_cd))
+            }
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.task_delete_cd))
+            }
         }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.task_delete_cd))
+        if (status == TaskUiStatus.WAITING) {
+            Text(
+                text = stringResource(R.string.task_status_waiting),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 56.dp, bottom = 8.dp)
+            )
         }
     }
 }

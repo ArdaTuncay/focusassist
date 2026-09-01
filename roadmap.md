@@ -73,9 +73,9 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 - [x] Kullanıcının müdahale sıklığını/tonunu özelleştirebilmesi (agresif olmayan varsayılan) — Ayarlar ekranı: 3 ton seçeneği (Nazik/Kısa ve net/Esprili, varsayılan Nazik) + cooldown 1/5/10/15dk (varsayılan 5dk) + genel açma/kapama anahtarı.
 
 ### Faz 4 — Zamanlayıcı ve "Guilt-Free" Tasarım (Hafta 4-5, paralel)
-- [ ] Dairesel/timeline görsel zamanlayıcı widget
-- [ ] Ayarlanabilir mola süreleri (Tiimo'nun şikayet edilen sabit-mola hatasından kaçın)
-- [ ] Kaçırılan görevlerde kırmızı/cezalandırıcı UI YOK — nötr, yargılamayan dil
+- [x] Dairesel/timeline görsel zamanlayıcı widget — `CircularTimerView` (Canvas, dolan halka + mm:ss geri sayım), animasyon API'si kullanmıyor, sade ve öngörülebilir. `domain/timer/FocusTimerEngine` (saf Kotlin) odak→mola geçişini yönetiyor.
+- [x] Ayarlanabilir mola süreleri (Tiimo'nun şikayet edilen sabit-mola hatasından kaçın) — Ayarlar ekranında iki kaydırıcı (odak 5-90dk, mola 1-30dk), varsayılan 25dk/5dk ama serbestçe değiştirilebilir.
+- [x] Kaçırılan görevlerde kırmızı/cezalandırıcı UI YOK — nötr, yargılamayan dil — `TaskUiStatus.WAITING` (Task'ta due-date olmadığı için "oluşturulma zamanına göre bir süredir bekleyen görev" olarak yorumlandı), hafif arka plan tonu + "Bu görev bekliyor" metni. Ayrıca: erken durdurulan odak oturumları için "Oturumu bitirdin, X dakika odaklandın" nötr özeti (suçlayıcı bir dil yok).
 
 ### Faz 5 — Monetizasyon Akışı ve Onboarding (Hafta 5-6)
 - [ ] 7 günlük deneme + yıllık abonelik ($39-59/yıl) + lifetime seçeneği ($79-99)

@@ -120,6 +120,43 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 4. "Dikkat dağınıklığı bildirimleri" anahtarını kapat, bir dağıtıcı uygulama aç — hiçbir bildirim
    gelmemeli (aktif oturum olsa bile).
 
+## 8. Zamanlayıcı ve Guilt-Free Tasarım (Faz 4)
+
+### 8.1 Görsel Zamanlayıcı ve Faz Geçişi
+
+1. **Ayarlar** sekmesinde odak süresini kısa bir teste uygun olsun diye **5 dakika**, mola süresini
+   **1 dakika** yap (kaydırıcıları sürükle).
+2. **Odak** sekmesine geç, "5 dakikalık bir odak oturumu başlayacak" yazısını gördüğünü doğrula,
+   **Odak modunu başlat**'a dokun.
+3. Dairesel zamanlayıcının göründüğünü, ortasında geri sayımın (mm:ss) ve "Odaklanıyorsun" etiketinin
+   olduğunu doğrula. Halkanın zamanla dolduğunu (birkaç saniye bekleyip tekrar bak) gözlemle.
+4. 5 dakika bekle (veya süreyi test için 1dk'ya indirip tekrar dene) — süre dolunca:
+   - Odak oturumunun otomatik bittiğini (kalıcı "Odak modu aktif" bildiriminin kaybolduğunu) doğrula.
+   - Zamanlayıcının otomatik olarak **mola** fazına geçtiğini (halka rengi/etiket "Mola zamanı" olarak
+     değişmeli, süre mola süresine sıfırlanmalı) doğrula.
+5. Mola süresi de dolunca: **"Mola bitti"** başlıklı, nazik bir bildirim gelmeli (agresif bir alarm
+   sesi/titreşim YOK) ve ekran otomatik olarak boşta (görev seçme) durumuna dönmeli. Uygulamanın
+   kendiliğinden yeni bir odak oturumu BAŞLATMADIĞINI doğrula (guilt-free ilkesi: karar kullanıcıda).
+
+### 8.2 Erken Durdurma ve Nötr Özet
+
+1. Odak modunu tekrar başlat, birkaç saniye bekle, **Odak modunu durdur**'a dokun (süre dolmadan).
+2. Çıkan diyalogda **"Oturumu bitirdin"** başlığını ve "X dakika odaklandın" metnini gördüğünü
+   doğrula. "Erken bıraktın", "tamamlanmadı", "başarısız" gibi bir ifade OLMAMALI.
+3. Mola fazındayken de "Molayı bitir" düğmesine dokunup molayı manuel bitirebildiğini doğrula (bu
+   durumda özet diyaloğu görünmemeli — mola bir FocusSession değil).
+
+### 8.3 Guilt-Free Görev Listesi
+
+1. Bir görev ekle, sonra sistem saatini birkaç gün ileri alamayacağın için (emulator'de mümkünse
+   `adb shell date` ile cihaz saatini 4 gün ileri al, gerçek cihazda dikkatli ol) ya da kodda
+   `TaskStatusEvaluator.WAITING_THRESHOLD_MILLIS`'i geçici olarak küçültüp derleyerek test et.
+2. 3 günden eski, tamamlanmamış bir görevin satırının hafif bir arka plan tonu aldığını ve altında
+   **"Bu görev bekliyor"** yazdığını doğrula. Kırmızı renk, ünlem işareti, "kaçırdın"/"geciktin" gibi
+   bir ifade KESİNLİKLE olmamalı.
+3. Görevi tamamlandı işaretle — nötr "bekliyor" durumunun kaybolup normal tamamlandı görünümüne
+   (üstü çizili) döndüğünü doğrula.
+
 ## Bilinen Sınırlamalar (v1 spike)
 
 - Polling aralığı sabit 3sn, bilinçli olarak değiştirilmedi (bkz. CLAUDE.md "Bekleyen Kararlar" —
@@ -128,3 +165,5 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 - `ClaudeTaskBreakdownProvider` bu geliştirme oturumunda gerçek bir API anahtarıyla hiç test edilmedi (bkz. CLAUDE.md Faz 2 notları). İlk denemede beklenmedik bir hata alırsan `parseSteps` fonksiyonundaki JSON çıkarma mantığını kontrol et.
 - `FocusViewModel`, "odak modu aktif mi" durumunu sadece Room'daki açık bir `FocusSession` satırı olup olmadığına bakarak belirliyor — gerçek `FocusMonitorService`'in çalışıp çalışmadığını değil. Uygulama işlemi (process) servis çalışırken sistem tarafından öldürülürse UI "aktif" göstermeye devam edebilir ama bildirim gelmeyebilir. v1 spike için kabul edilebilir bir sınırlama; gerçek cihazda uzun süreli testte bu senaryoya dikkat et.
 - Faz 3'ün "Göreve dön" aksiyonu `FLAG_ACTIVITY_NEW_TASK/CLEAR_TOP` ile MainActivity'yi açıyor; bazı OEM'lerin agresif arka plan kısıtlamalarında (ör. bazı Xiaomi/Huawei cihazları) davranış farklı olabilir — test ederken not al.
+- Faz 4'teki mola zamanlayıcısı bir foreground service DEĞİL — `FocusViewModel`'in `viewModelScope`'unda çalışan bir coroutine ticker. Bu, odak fazının aksine (ki `FocusMonitorService` tarafından güvence altına alınıyor) uygulama işlemi (process) mola sırasında sistem tarafından öldürülürse "Mola bitti" bildiriminin gelmeyebileceği anlamına gelir. Bilinçli bir kapsam sınırlaması — mola için ayrı bir foreground service kurmak bu fazın gereksinimine göre aşırı mühendislik olurdu. Uzun molalarda (>15dk) uygulamayı arka planda tutup test et.
+- `TaskUiStatus.WAITING` eşiği (3 gün) Task'ın bir bitiş tarihi olmadığı için "oluşturulma zamanına göre" hesaplanıyor — gerçek bir "kaçırılmış görev" kavramı değil, sadece "bir süredir listede duran görev" için nötr bir görsel ipucu. Gerçek bir due-date özelliği eklenirse bu mantık gözden geçirilmeli.

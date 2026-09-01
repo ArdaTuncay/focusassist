@@ -12,6 +12,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -76,6 +77,21 @@ fun SettingsScreen(viewModel: SettingsViewModel, onManageDistractorsClick: () ->
 
             HorizontalDivider()
 
+            DurationSlider(
+                titleRes = R.string.settings_focus_duration_title,
+                minutes = prefs.focusDurationMinutes,
+                valueRange = 5f..90f,
+                onValueChange = { viewModel.setFocusDurationMinutes(it) }
+            )
+            DurationSlider(
+                titleRes = R.string.settings_break_duration_title,
+                minutes = prefs.breakDurationMinutes,
+                valueRange = 1f..30f,
+                onValueChange = { viewModel.setBreakDurationMinutes(it) }
+            )
+
+            HorizontalDivider()
+
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_manage_distractors)) },
                 modifier = Modifier.selectable(selected = false, onClick = onManageDistractorsClick)
@@ -95,6 +111,28 @@ private fun ToneRow(tone: InterventionTone, selected: Boolean, onSelect: () -> U
     ) {
         RadioButton(selected = selected, onClick = onSelect)
         Text(tone.displayLabel, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
+    }
+}
+
+/** Serbestçe ayarlanabilir süre kontrolü — Tiimo'nun "ayarlanamayan mola" şikayetinden kaçınmak için
+ *  sabit seçenekler yerine bir kaydırıcı kullanıldı (bkz. research-report.md, roadmap.md Faz 4). */
+@Composable
+private fun DurationSlider(
+    titleRes: Int,
+    minutes: Int,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Int) -> Unit
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(
+            text = "${stringResource(titleRes)}: ${stringResource(R.string.settings_duration_minutes_format, minutes)}",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Slider(
+            value = minutes.toFloat(),
+            onValueChange = { onValueChange(it.toInt()) },
+            valueRange = valueRange
+        )
     }
 }
 

@@ -29,4 +29,12 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     fun setCooldownMinutes(minutes: Int) {
         viewModelScope.launch { repository.update { it.copy(interventionCooldownMinutes = minutes) } }
     }
+
+    fun setFocusDurationMinutes(minutes: Int) {
+        viewModelScope.launch { repository.update { it.copy(focusDurationMinutes = minutes) } }
+    }
+
+    fun setBreakDurationMinutes(minutes: Int) {
+        viewModelScope.launch { repository.update { it.copy(breakDurationMinutes = minutes) } }
+    }
 }

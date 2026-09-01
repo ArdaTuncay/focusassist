@@ -10,10 +10,13 @@ class FocusSessionRepository(private val dao: FocusSessionDao) {
 
     suspend fun getActiveSession(): FocusSessionEntity? = dao.findActiveSession()
 
-    suspend fun startSession(taskTitle: String?): FocusSessionEntity {
+    suspend fun startSession(
+        taskTitle: String?,
+        plannedDurationMinutes: Int = DEFAULT_PLANNED_DURATION_MINUTES
+    ): FocusSessionEntity {
         val session = FocusSessionEntity(
             startedAtMillis = System.currentTimeMillis(),
-            plannedDurationMinutes = DEFAULT_PLANNED_DURATION_MINUTES,
+            plannedDurationMinutes = plannedDurationMinutes,
             taskTitle = taskTitle
         )
         val id = dao.insert(session)
@@ -37,8 +40,8 @@ class FocusSessionRepository(private val dao: FocusSessionDao) {
     }
 
     companion object {
-        // Faz 4'te gerçek bir zamanlayıcı UI'ı (dairesel/timeline widget) kullanıcıya süre seçtirecek;
-        // Faz 3 kapsamında sabit bir varsayılan yeterli, henüz kullanıcıya gösterilmiyor.
+        // Faz 4: FocusScreen artık UserPreferences.focusDurationMinutes'ı geçiyor; bu sadece
+        // parametre atlanırsa (ör. testlerde) kullanılan bir varsayılan.
         const val DEFAULT_PLANNED_DURATION_MINUTES = 25
     }
 }

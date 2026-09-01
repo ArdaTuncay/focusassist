@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -15,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -28,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
+import com.ardatuncay.focusassist.domain.timer.TimerPhase
 
 private const val NO_TASK_SELECTED = "" // dropdown'da "Genel odaklanma" seçeneğini temsil eder
 
@@ -35,9 +38,11 @@ private const val NO_TASK_SELECTED = "" // dropdown'da "Genel odaklanma" seçene
 @Composable
 fun FocusScreen(viewModel: FocusViewModel) {
     val context = LocalContext.current
-    val isMonitoring by viewModel.isMonitoring.collectAsState()
     val incompleteTasks by viewModel.incompleteTaskTitles.collectAsState()
     val hasDistractorApps by viewModel.hasDistractorApps.collectAsState()
+    val focusDurationMinutes by viewModel.focusDurationMinutes.collectAsState()
+    val timerState by viewModel.timerState.collectAsState()
+    val sessionSummary by viewModel.sessionSummary.collectAsState()
     var hasUsageAccess by remember { mutableStateOf(viewModel.hasUsageAccess()) }
     var selectedTask by remember { mutableStateOf(NO_TASK_SELECTED) }
 
@@ -52,6 +57,7 @@ fun FocusScreen(viewModel: FocusViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            val currentTimerState = timerState
             if (!hasUsageAccess) {
                 Text(stringResource(R.string.focus_usage_access_needed))
                 Button(onClick = {
@@ -59,9 +65,20 @@ fun FocusScreen(viewModel: FocusViewModel) {
                 }) {
                     Text(stringResource(R.string.focus_grant_usage_access))
                 }
-            } else if (isMonitoring) {
+            } else if (currentTimerState != null) {
+                val phaseLabel = if (currentTimerState.phase == TimerPhase.FOCUS) {
+                    stringResource(R.string.focus_phase_focus_label)
+                } else {
+                    stringResource(R.string.focus_phase_break_label)
+                }
+                CircularTimerView(state = currentTimerState, phaseLabel = phaseLabel)
+                val stopLabel = if (currentTimerState.phase == TimerPhase.FOCUS) {
+                    stringResource(R.string.focus_stop)
+                } else {
+                    stringResource(R.string.focus_skip_break)
+                }
                 Button(onClick = { viewModel.stopMonitoring() }) {
-                    Text(stringResource(R.string.focus_stop))
+                    Text(stopLabel)
                 }
             } else {
                 if (!hasDistractorApps) {
@@ -75,6 +92,10 @@ fun FocusScreen(viewModel: FocusViewModel) {
                     selectedTask = selectedTask,
                     onTaskSelected = { selectedTask = it }
                 )
+                Text(
+                    text = stringResource(R.string.focus_planned_duration_format, focusDurationMinutes),
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Button(onClick = {
                     viewModel.startMonitoring(selectedTask.ifEmpty { null })
                 }) {
@@ -82,6 +103,19 @@ fun FocusScreen(viewModel: FocusViewModel) {
                 }
             }
         }
+    }
+
+    sessionSummary?.let { summary ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissSessionSummary() },
+            confirmButton = {
+                TextButton(onClick = { viewModel.dismissSessionSummary() }) {
+                    Text(stringResource(R.string.session_summary_dismiss))
+                }
+            },
+            title = { Text(stringResource(R.string.session_summary_title)) },
+            text = { Text(stringResource(R.string.session_summary_text_format, summary.elapsedMinutes)) }
+        )
     }
 }
 

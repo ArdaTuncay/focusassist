@@ -23,7 +23,7 @@ import com.ardatuncay.focusassist.data.local.entity.UserPreferencesEntity
         TaskBreakdownCacheEntity::class,
         DistractorAppEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
