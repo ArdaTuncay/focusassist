@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Bu manifest SADECE debug build'de merge edilir (Gradle debug kaynak seti). release APK'sinde
+    hiç var olmaz — bkz. CLAUDE.md "Faz 6 sonrası hızlı test modu" notu ve
+    domain/timer/QuickTestMode.kt.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="com.ardatuncay.focusassist.debug.QuickTestModeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.ardatuncay.focusassist.debug.ENABLE_QUICK_TEST" />
+                <action android:name="com.ardatuncay.focusassist.debug.DISABLE_QUICK_TEST" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
