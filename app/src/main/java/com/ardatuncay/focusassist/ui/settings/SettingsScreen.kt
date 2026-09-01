@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,18 +24,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
+import com.ardatuncay.focusassist.domain.billing.SubscriptionStatus
+import com.ardatuncay.focusassist.domain.billing.SubscriptionTier
 import com.ardatuncay.focusassist.domain.intervention.InterventionTone
+import java.text.DateFormat
+import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onManageDistractorsClick: () -> Unit) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onManageDistractorsClick: () -> Unit,
+    onManageSubscriptionClick: () -> Unit
+) {
     val prefs by viewModel.preferences.collectAsState()
+    val subscriptionStatus by viewModel.subscriptionStatus.collectAsState()
     val selectedTone = InterventionTone.fromStorageValue(prefs.interventionTone)
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_screen_title)) }) }
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
+            SubscriptionSection(status = subscriptionStatus, onManageSubscriptionClick = onManageSubscriptionClick)
+
+            HorizontalDivider()
+
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_nudges_enabled)) },
                 trailingContent = {
@@ -98,6 +112,33 @@ fun SettingsScreen(viewModel: SettingsViewModel, onManageDistractorsClick: () ->
             )
         }
     }
+}
+
+@Composable
+private fun SubscriptionSection(status: SubscriptionStatus, onManageSubscriptionClick: () -> Unit) {
+    val statusLabel = when (status.tier) {
+        SubscriptionTier.FREE -> stringResource(R.string.settings_subscription_free)
+        SubscriptionTier.PREMIUM -> stringResource(R.string.settings_subscription_premium)
+        SubscriptionTier.TRIAL -> {
+            val dateLabel = status.trialExpiresAtMillis?.let { DateFormat.getDateInstance().format(Date(it)) }
+            if (dateLabel != null) {
+                stringResource(R.string.settings_subscription_trial_format, dateLabel)
+            } else {
+                stringResource(R.string.settings_subscription_premium)
+            }
+        }
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_subscription_title)) },
+        supportingContent = { Text(statusLabel) },
+        trailingContent = {
+            if (status.tier == SubscriptionTier.FREE) {
+                TextButton(onClick = onManageSubscriptionClick) {
+                    Text(stringResource(R.string.settings_subscription_manage))
+                }
+            }
+        }
+    )
 }
 
 @Composable

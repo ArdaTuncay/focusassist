@@ -11,24 +11,29 @@ import kotlinx.coroutines.CancellationException
 import java.util.Locale
 
 /**
- * Sıra: önbellek -> bulut sağlayıcı (varsa) -> yerel kural motoru. Bulut çağrısı başarısız olursa
- * (ağ hatası, timeout, geçersiz anahtar) HATA GÖSTERİLMEZ — sessizce yerel kural motoruna düşülür;
- * kullanıcıya sadece sonucun kaynağı (bulut/yerel) nötr bir etiketle gösterilir (guilt-free tasarım
- * ilkesi, bkz. roadmap.md).
+ * Sıra: önbellek -> bulut sağlayıcı (varsa VE erişim izni varsa) -> yerel kural motoru. Bulut çağrısı
+ * başarısız olursa (ağ hatası, timeout, geçersiz anahtar) HATA GÖSTERİLMEZ — sessizce yerel kural
+ * motoruna düşülür; kullanıcıya sadece sonucun kaynağı (bulut/yerel) nötr bir etiketle gösterilir
+ * (guilt-free tasarım ilkesi, bkz. roadmap.md).
+ *
+ * Faz 5: bulut görev parçalama PREMIUM bir özellik (her çağrının gerçek bir API maliyeti var) — yerel
+ * kural motoru her zaman ücretsiz. [allowCloud] çağıran tarafın (ör. `TaskBreakdownViewModel`, kullanıcının
+ * abonelik durumuna göre; ya da onboarding demo ekranı, her zaman `true` geçerek) belirlediği bir
+ * yetki bayrağı — repository billing'i bilmiyor, sadece "izin var mı" sorusuna cevap alıyor.
  */
 class TaskBreakdownRepository(
     private val cacheDao: TaskBreakdownCacheDao,
     private val cloudProvider: TaskBreakdownProvider?,
     private val localProvider: TaskBreakdownProvider = LocalRuleBreakdownProvider
 ) {
-    suspend fun getBreakdown(taskTitle: String): TaskBreakdownResult {
+    suspend fun getBreakdown(taskTitle: String, allowCloud: Boolean = true): TaskBreakdownResult {
         val cacheKey = normalize(taskTitle)
 
         cacheDao.find(cacheKey)?.let { cached ->
             return cached.toDomain()
         }
 
-        val result = if (cloudProvider != null) {
+        val result = if (cloudProvider != null && allowCloud) {
             try {
                 cloudProvider.breakDown(taskTitle)
             } catch (e: CancellationException) {

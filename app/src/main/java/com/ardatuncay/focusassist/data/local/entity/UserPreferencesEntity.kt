@@ -25,7 +25,10 @@ data class UserPreferencesEntity(
     val interventionTone: String = "GENTLE",
     // Aynı dağıtıcı uygulama için iki müdahale arasındaki minimum süre. Varsayılan 5dk:
     // agresif olmayan, düşük sıklıklı (roadmap.md Faz 3 gereksinimi).
-    val interventionCooldownMinutes: Int = 5
+    val interventionCooldownMinutes: Int = 5,
+    // Faz 5: ilk açılış onboarding akışının gösterilip gösterilmediği. false ise MainActivity
+    // onboarding'i açar; onboarding sonunda (veya "Atla" ile) true'ya çevrilir.
+    val hasCompletedOnboarding: Boolean = false
 ) {
     companion object {
         const val SINGLETON_ID = 0

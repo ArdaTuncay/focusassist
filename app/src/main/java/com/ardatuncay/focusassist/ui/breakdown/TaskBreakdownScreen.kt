@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ardatuncay.focusassist.domain.billing.PaywallTrigger
 import com.ardatuncay.focusassist.domain.breakdown.BreakdownSource
 import com.ardatuncay.focusassist.domain.breakdown.MicroStep
 
@@ -34,9 +37,11 @@ import com.ardatuncay.focusassist.domain.breakdown.MicroStep
 fun TaskBreakdownScreen(
     taskTitle: String,
     viewModel: TaskBreakdownViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onUpsellClick: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
+    val subscriptionStatus by viewModel.subscriptionStatus.collectAsState()
 
     Scaffold(
         topBar = {
@@ -55,6 +60,8 @@ fun TaskBreakdownScreen(
             is BreakdownUiState.Loaded -> LoadedState(
                 steps = current.result.steps,
                 source = current.result.source,
+                showUpsell = PaywallTrigger.shouldShowBreakdownUpsell(subscriptionStatus, current.result.source),
+                onUpsellClick = onUpsellClick,
                 modifier = Modifier.padding(padding)
             )
         }
@@ -69,7 +76,13 @@ private fun LoadingState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LoadedState(steps: List<MicroStep>, source: BreakdownSource, modifier: Modifier = Modifier) {
+private fun LoadedState(
+    steps: List<MicroStep>,
+    source: BreakdownSource,
+    showUpsell: Boolean,
+    onUpsellClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(modifier = modifier.fillMaxSize()) {
         SourceBadge(source, modifier = Modifier.padding(16.dp))
         LazyColumn(
@@ -78,6 +91,9 @@ private fun LoadedState(steps: List<MicroStep>, source: BreakdownSource, modifie
         ) {
             items(steps, key = { it.order }) { step ->
                 StepRow(step)
+            }
+            if (showUpsell) {
+                item { UpsellHint(onClick = onUpsellClick) }
             }
         }
     }
@@ -112,5 +128,30 @@ private fun StepRow(step: MicroStep) {
             modifier = Modifier.padding(end = 12.dp)
         )
         Text(text = step.text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Nazik, tek satırlık bir ipucu — zorunlu bir dialog/interstitial DEĞİL (roadmap.md Faz 5 tonu). */
+@Composable
+private fun UpsellHint(onClick: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Bulut destekli daha detaylı adımlar için",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onClick) { Text("Premium'a göz at") }
+        }
     }
 }

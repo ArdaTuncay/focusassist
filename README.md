@@ -35,9 +35,10 @@ app/src/main/java/com/ardatuncay/focusassist/
 ├── domain/breakdown/    # TaskBreakdownProvider arayüzü + yerel kural motoru
 ├── domain/intervention/ # Müdahale planlama: ton, mesaj, cooldown/throttle (Android'e bağımsız, saf Kotlin)
 ├── domain/timer/        # Odak/mola zamanlayıcı durum makinesi (Android'e bağımsız, saf Kotlin)
-├── service/             # UsageStatsManager polling, foreground service, bildirimler, yüklü uygulama listesi
-├── billing/             # RevenueCat kurulum placeholder'ı
-└── ui/                  # Compose ekranları (tasklist, focus, breakdown, settings, distractors), tema, navigasyon
+├── domain/billing/      # SubscriptionRepository arayüzü, SubscriptionStatus, PaywallTrigger (saf Kotlin)
+├── service/             # UsageStatsManager polling, foreground service, bildirimler, yüklü uygulama listesi, WorkManager
+├── billing/             # RevenueCat kurulum + gerçek/sahte SubscriptionRepository implementasyonları
+└── ui/                  # Compose ekranları (tasklist, focus, breakdown, settings, distractors, onboarding, paywall), tema, navigasyon
 ```
 
 DI framework (Hilt/Koin) kasıtlı olarak eklenmedi — v1 iskeletinin boyutu için gereksiz; ihtiyaç
@@ -64,14 +65,31 @@ büyürse (çoklu repository, test edilebilirlik baskısı) yeniden değerlendir
 
 ## RevenueCat / Play Billing
 
-`app/src/main/java/com/ardatuncay/focusassist/billing/RevenueCatInitializer.kt` içinde bir
-`PLACEHOLDER_API_KEY` TODO'su var. Gerçek anahtarı girmeden önce:
+Gerçek anahtarı girmeden önce:
 
 1. https://app.revenuecat.com üzerinde hesap aç, proje + Android app oluştur.
 2. Play Console'da uygulamayı oluştur (paket adı: `com.ardatuncay.focusassist`), RevenueCat'e servis
    hesabı bağla.
-3. Anahtarı doğrudan kaynağa YAZMA — `local.properties`'e ekleyip `BuildConfig` üzerinden oku (henüz
-   bu enjeksiyon kurulmadı, gerçek anahtar elde edildiğinde eklenecek).
+3. Anahtarı doğrudan kaynağa YAZMA — `local.properties`'e `revenuecat.api.key=...` ekle (gitignore'da,
+   commit edilmez). `app/build.gradle.kts` bunu okuyup `BuildConfig.REVENUECAT_API_KEY` olarak enjekte
+   ediyor — Anthropic anahtarıyla (Faz 2) AYNI desen. Boş bırakılırsa uygulama otomatik olarak
+   `FakeSubscriptionRepository`'yi kullanır (bkz. Faz 5 bölümü) — gerçek SDK'ya hiç dokunulmaz.
+
+### Play Console Kurulumu (Faz 5 — placeholder ürün ID'leri)
+
+RevenueCat entegrasyonu iki paket türü bekliyor: **annual** (yıllık, 7 günlük ücretsiz deneme fazlı)
+ve **lifetime** (tek seferlik, sona ermeyen). Kod bu paketleri `offering.annual`/`offering.lifetime`
+convenience getter'larıyla eşleştiriyor (paket TÜRÜNE göre, tam ID string'ine göre değil — bkz.
+`RevenueCatSubscriptionRepository`). Play Console'da oluşturman gereken placeholder ürün ID'leri:
+
+- `focusassist_annual` — abonelik, yıllık faturalama, **7 günlük ücretsiz deneme fazı Play Console'da
+  yapılandırılmalı** (RevenueCat purchase çağrısı aynı, deneme mekaniği tamamen Play Billing'in
+  ürün konfigürasyonundan geliyor).
+- `focusassist_lifetime` — tek seferlik yönetilmeyen ürün (managed product), sona ermez.
+
+RevenueCat dashboard'da bu ikisini bir Offering'e ekleyip standart "Annual"/"Lifetime" paket türleriyle
+işaretle, ve `RevenueCatSubscriptionRepository.PREMIUM_ENTITLEMENT_ID` ("premium") ile eşleşen bir
+entitlement oluştur — her iki ürün de bu entitlement'a bağlanmalı.
 
 ## AI Görev Parçalama (Faz 2)
 
@@ -166,6 +184,49 @@ Bunu çözmek için iki mekanizma eklendi:
    veya yeni bir oturum başlarsa iş iptal ediliyor/değiştiriliyor (`ExistingWorkPolicy.REPLACE`).
 
 Manuel test adımları TESTING.md § 8.4'te (uygulamayı tamamen kapatıp bildirimi bekleme senaryosu dahil).
+
+## Monetizasyon Akışı ve Onboarding (Faz 5)
+
+### Ücretsiz / Premium Ayrımı
+
+- **Premium**: bulut tabanlı AI görev parçalama (`ClaudeTaskBreakdownProvider`) — her çağrının gerçek
+  bir API maliyeti var.
+- **Her zaman ücretsiz**: yerel kural motoru (görev parçalama HER ZAMAN çalışır, sadece premium
+  değilse bulut kalitesi yerine yerel şablon kullanır), dikkat dağınıklığı ajanı, zamanlayıcı, görev
+  listesi — bunlar çekirdek deneyim/farklılaşma noktası, kilitlemek "aha momenti"ni engellerdi.
+
+### Entitlement Kontrolü
+
+`domain/billing/SubscriptionRepository` arayüzü tek soru soruyor: "kullanıcı premium mi?"
+(`SubscriptionStatus.isPremium`, TRIAL veya PREMIUM ise true). İki implementasyon:
+
+- `billing/RevenueCatSubscriptionRepository` — gerçek RevenueCat çağrıları (CustomerInfo/entitlement,
+  satın alma, geri yükleme).
+- `billing/FakeSubscriptionRepository` — gerçek anahtar yokken **uygulamanın canlı varsayılanı**
+  (her zaman FREE ile başlar, sunucu çağrısı yapmaz) VE unit testlerde kullanılan sahte implementasyon
+  aynı sınıf. Paywall'da sadece bu kullanılıyorken görünen bir "Test modu" anahtarı, gerçek bir satın
+  alma yapmadan tüm UI akışını (paywall, ayarlar, upsell ipuçları) uçtan uca test etmeyi sağlıyor.
+
+`TaskBreakdownRepository.getBreakdown(taskTitle, allowCloud: Boolean)` — `allowCloud` çağıran tarafın
+(normal akışta `TaskBreakdownViewModel`, kullanıcının abonelik durumuna göre) belirlediği bir bayrak;
+repository billing'i hiç bilmiyor. Onboarding demo ekranı `allowCloud = true` ile çağırıyor (deneme
+boyunca bulut kalitesi kısıtlama olmadan gösterilsin diye, roadmap.md gereksinimi) — gerçek bir bulut
+anahtarı yoksa zaten yerel motora düşüyor, bu sadece entitlement kontrolünü atlıyor.
+
+### Onboarding
+
+İlk açılışta (`UserPreferencesEntity.hasCompletedOnboarding == false`) 3 ekranlık bir akış: karşılama
+→ canlı görev parçalama demosu ("aha momenti") → yumuşak bir premium geçişi (zorunlu değil, "Atla"
+her zaman var). Karmaşık bir pager kütüphanesi yerine basit bir index-state geçişi kullanıldı (Faz
+4'teki zamanlayıcı widget'ında olduğu gibi "sade ve güvenilir" tercih).
+
+### Paywall
+
+`ui/paywall/PaywallScreen` — agresif değil: geri sayım/FOMO yok, kolay kapatılabilir (X düğmesi),
+"Satın Alımları Geri Yükle" düğmesi var (Play Store zorunluluğu), otomatik yenilenme/iptal metni
+görünür (Play Store politika zorunluluğu). Fiyatlar şimdilik sabit metin (`$49.99`/yıl,
+`$89.99`/ömür boyu) — gerçek ürünler tanımlandığında `StoreProduct.price.formatted` ile
+değiştirilmeli (yerel para birimi desteği için, bkz. `PaywallScreen.kt`'teki TODO yorumu).
 
 ## Privacy Policy
 

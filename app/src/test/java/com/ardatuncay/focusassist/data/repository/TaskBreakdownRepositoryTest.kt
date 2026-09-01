@@ -84,4 +84,26 @@ class TaskBreakdownRepositoryTest {
 
         assertEquals(BreakdownSource.LOCAL, result.source)
     }
+
+    @Test
+    fun `allowCloud=false skips cloud provider even when configured (free tier gating, Faz 5)`() = runTest {
+        val cloudProvider = CountingProvider(result = cloudResult)
+        val repository = TaskBreakdownRepository(cacheDao = FakeCacheDao(), cloudProvider = cloudProvider)
+
+        val result = repository.getBreakdown("Evrak işleri", allowCloud = false)
+
+        assertEquals(BreakdownSource.LOCAL, result.source)
+        assertEquals(0, cloudProvider.callCount)
+    }
+
+    @Test
+    fun `allowCloud defaults to true for backward compatibility`() = runTest {
+        val cloudProvider = CountingProvider(result = cloudResult)
+        val repository = TaskBreakdownRepository(cacheDao = FakeCacheDao(), cloudProvider = cloudProvider)
+
+        val result = repository.getBreakdown("Fatura öde")
+
+        assertEquals(BreakdownSource.CLOUD, result.source)
+        assertEquals(1, cloudProvider.callCount)
+    }
 }

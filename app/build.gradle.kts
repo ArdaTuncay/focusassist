@@ -18,6 +18,9 @@ val localProperties = Properties().apply {
     }
 }
 val anthropicApiKey: String = localProperties.getProperty("anthropic.api.key") ?: ""
+// Faz 5: RevenueCatInitializer'daki eski hardcoded "TODO_..." sabiti yerine, Anthropic anahtarıyla
+// AYNI desen kullanılıyor artık — local.properties -> BuildConfig, asla kaynağa gömülmez.
+val revenueCatApiKey: String = localProperties.getProperty("revenuecat.api.key") ?: ""
 
 android {
     namespace = "com.ardatuncay.focusassist"
@@ -32,6 +35,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "ANTHROPIC_API_KEY", "\"$anthropicApiKey\"")
+        buildConfigField("String", "REVENUECAT_API_KEY", "\"$revenueCatApiKey\"")
     }
 
     buildTypes {

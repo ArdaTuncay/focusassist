@@ -52,4 +52,38 @@
 
     <string name="distractor_apps_title">Dağıtıcı Uygulamalar</string>
     <string name="distractor_apps_hint">Odak modu aktifken bu uygulamalardan birine geçersen nazik bir hatırlatma alırsın.</string>
+
+    <string name="onboarding_welcome_title">FocusAssist\'e hoş geldin</string>
+    <string name="onboarding_welcome_body">Odaklanmana ve göreve başlamana yardımcı olman için tasarlandı. Hesap gerekmez, verilerin cihazında kalır. Hazır olduğunda başlayalım.</string>
+    <string name="onboarding_continue">Devam et</string>
+    <string name="onboarding_skip">Atla</string>
+    <string name="onboarding_demo_title">İlk görevini dene</string>
+    <string name="onboarding_demo_hint">Ne yapman gerekiyor? (ör. \"mutfağı temizle\")</string>
+    <string name="onboarding_demo_button">Adımlara böl</string>
+    <string name="onboarding_demo_result_hint">İşte bu kadar basit — her görevi böyle küçük adımlara bölebilirsin.</string>
+    <string name="onboarding_final_title">Hazırsın</string>
+    <string name="onboarding_final_body">İstersen premium özelliklere şimdi göz atabilirsin, istersen daha sonra Ayarlar\'dan.</string>
+    <string name="onboarding_explore_premium">Premium\'a göz at</string>
+    <string name="onboarding_finish">Uygulamaya başla</string>
+
+    <string name="paywall_title">Premium</string>
+    <string name="paywall_subtitle">Bulut destekli AI görev parçalama ile daha detaylı, kişiselleştirilmiş adımlar al. Diğer her şey (dikkat dağınıklığı takibi, zamanlayıcı, görev listesi) her zaman ücretsiz kalır.</string>
+    <string name="paywall_annual_title">Yıllık</string>
+    <string name="paywall_annual_price_format">%1$s / yıl — 7 gün ücretsiz dene</string>
+    <string name="paywall_lifetime_title">Ömür boyu</string>
+    <string name="paywall_lifetime_price_format">Tek seferlik %1$s</string>
+    <string name="paywall_legal_text">Yıllık plan otomatik yenilenir; istediğin zaman Google Play &gt; Abonelikler\'den iptal edebilirsin. Satın alma onaylandığında Google hesabından tahsil edilir, deneme süresi bitmeden iptal edersen ücret alınmaz.</string>
+    <string name="paywall_restore">Satın Alımları Geri Yükle</string>
+    <string name="paywall_close_cd">Kapat</string>
+    <string name="paywall_purchase_error">Bir şeyler ters gitti, lütfen tekrar dene.</string>
+    <string name="paywall_already_premium_title">Zaten premium\'a sahipsin</string>
+    <string name="paywall_already_premium_body">Bulut destekli görev parçalamanın tadını çıkar. Teşekkürler!</string>
+    <string name="paywall_debug_mode_label">Test modu (gerçek RevenueCat anahtarı yok)</string>
+    <string name="paywall_debug_toggle_premium">Premium\'u simüle et</string>
+
+    <string name="settings_subscription_title">Abonelik</string>
+    <string name="settings_subscription_free">Ücretsiz katman</string>
+    <string name="settings_subscription_trial_format">Deneme sürümü — %1$s tarihine kadar</string>
+    <string name="settings_subscription_premium">Premium</string>
+    <string name="settings_subscription_manage">Premium\'a göz at</string>
 </resources>

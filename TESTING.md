@@ -184,6 +184,60 @@ process/reboot'tan bağımsız) planlanıyor, sadece bellekteki ticker'a bağlı
    otomatik halleder, ek bir izin/kod gerekmez), ama bunu gerçek bir cihazda fiilen doğrulaman gerekiyor:
    mola başlat, hemen cihazı yeniden başlat, bildirim yine de gelsin mi diye bekle.
 
+## 9. Monetizasyon Akışı ve Onboarding (Faz 5)
+
+Gerçek bir RevenueCat anahtarı olmadan (bkz. README "Play Console Kurulumu") uygulama otomatik olarak
+`FakeSubscriptionRepository`'yi kullanır — bu, gerçek bir satın alma ekranı olmadan TÜM akışı uçtan
+uca test etmeni sağlıyor (Play Billing'e hiç dokunmuyor, sahte).
+
+### 9.1 Onboarding ve "Aha Momenti"
+
+1. Uygulamayı **ilk kez** kur (veya Ayarlar'da geliştirici seçeneklerinden "Uygulama verilerini sil"
+   ile sıfırla) ve aç — doğrudan onboarding karşılama ekranına düşmelisin (alt navigasyon çubuğu
+   GÖRÜNMEMELİ).
+2. "Devam et" — ikinci ekranda bir görev yaz (ör. "mutfağı temizle"), "Adımlara böl"e dokun. Birkaç
+   saniye içinde mikro adımların göründüğünü doğrula (2 dakikadan kısa sürede "aha momenti" — roadmap.md
+   gereksinimi). "Devam et"e dokun.
+3. Üçüncü ekranda **hiçbir zorla paywall görünmemeli** — "Premium'a göz at" ve "Uygulamaya başla" (Atla)
+   seçenekleri eşit ağırlıkta sunulmalı, ikisi de kolayca erişilebilir olmalı.
+4. "Uygulamaya başla"ya dokun — Görevler sekmesine düşmelisin, alt navigasyon çubuğu artık görünür
+   olmalı, ve 2. adımda yazdığın görevin listede olduğunu doğrula (demo görev otomatik kaydediliyor).
+5. Uygulamayı tamamen kapat/yeniden aç — onboarding'in TEKRAR GÖRÜNMEDİĞİNİ doğrula (kalıcı
+   `hasCompletedOnboarding` bayrağı, Room).
+
+### 9.2 Paywall ve Sahte Satın Alma
+
+1. **Görevler** sekmesinde yeni bir görev üzerinde "Adımlara böl"e dokun (onboarding'de kullanmadığın
+   bir metin) — sonucun altında "Çevrimdışı öneri" etiketiyle birlikte nazik bir **"Premium'a göz at"**
+   ipucu görünmeli (zorunlu bir dialog DEĞİL, listenin altında sakin bir satır).
+2. İpucuna dokun — Paywall ekranı açılmalı. Doğrula: agresif bir geri sayım/FOMO YOK, yıllık ($49.99,
+   "7 gün ücretsiz dene" ibaresiyle) ve ömür boyu ($89.99) seçenekleri, "Satın Alımları Geri Yükle"
+   düğmesi, otomatik yenilenme/iptal metni, sağ üstte kolay bir "Kapat" (X) düğmesi.
+3. Ekranın altında **"Test modu"** etiketli bir anahtar görmelisin (sadece gerçek RevenueCat anahtarı
+   yokken görünür) — açık konuma getir, `SubscriptionStatus`'ın Premium'a döndüğünü, Paywall'ın
+   otomatik kapandığını doğrula.
+4. **Ayarlar** sekmesine geç — "Abonelik" bölümünün artık "Premium" gösterdiğini doğrula.
+5. Aynı (veya yeni) bir görevde "Adımlara böl"e tekrar dokun — artık **hiçbir upsell ipucu
+   görünmemeli** (zaten premium).
+6. Ayarlar'da test modu anahtarını kapatıp tekrar Paywall'a git, "Yıllık" veya "Ömür boyu" düğmesine
+   dokun (test modunda gerçek bir satın alma UI'ı açılmaz, doğrudan başarı simüle edilir) — aynı
+   sonucu (Premium'a geçiş) doğrula.
+
+### 9.3 Gerçek RevenueCat Anahtarı Eklendiğinde (bu oturumda test EDİLEMEDİ)
+
+`local.properties`'e gerçek bir `revenuecat.api.key` eklendiğinde:
+
+1. Play Console'da README'deki adımları takip ederek yıllık (7 günlük deneme fazlı) ve ömür boyu
+   ürünleri oluşturup RevenueCat'te bir Offering'e `annual`/`lifetime` paket türleriyle bağla.
+2. Paywall'daki "Test modu" anahtarının artık GÖRÜNMEDİĞİNİ doğrula (gerçek `RevenueCatSubscriptionRepository`
+   kullanılıyor demektir).
+3. Gerçek bir satın alma dene (test/sandbox hesabıyla) — Play Billing'in kendi native ekranının
+   açıldığını, 7 günlük deneme koşullarının doğru göründüğünü doğrula.
+4. "Satın Alımları Geri Yükle"yi başka bir cihazda/hesapta dene.
+5. Paywall'daki sabit fiyat metinlerini (`PLACEHOLDER_ANNUAL_PRICE`/`PLACEHOLDER_LIFETIME_PRICE`,
+   `ui/paywall/PaywallScreen.kt`) gerçek `StoreProduct.price.formatted` değerleriyle değiştirmeyi
+   değerlendir (yerel para birimine göre doğru gösterim için) — bkz. CLAUDE.md Faz 5 notu.
+
 ## Bilinen Sınırlamalar (v1 spike)
 
 - Polling aralığı sabit 3sn, bilinçli olarak değiştirilmedi (bkz. CLAUDE.md "Bekleyen Kararlar" —
@@ -192,5 +246,7 @@ process/reboot'tan bağımsız) planlanıyor, sadece bellekteki ticker'a bağlı
 - `ClaudeTaskBreakdownProvider` bu geliştirme oturumunda gerçek bir API anahtarıyla hiç test edilmedi (bkz. CLAUDE.md Faz 2 notları). İlk denemede beklenmedik bir hata alırsan `parseSteps` fonksiyonundaki JSON çıkarma mantığını kontrol et.
 - `FocusViewModel`, "odak modu aktif mi" durumunu sadece Room'daki açık bir `FocusSession` satırı olup olmadığına bakarak belirliyor — gerçek `FocusMonitorService`'in çalışıp çalışmadığını değil. Uygulama işlemi (process) servis çalışırken sistem tarafından öldürülürse UI "aktif" göstermeye devam edebilir ama bildirim gelmeyebilir. v1 spike için kabul edilebilir bir sınırlama; gerçek cihazda uzun süreli testte bu senaryoya dikkat et.
 - Faz 3'ün "Göreve dön" aksiyonu `FLAG_ACTIVITY_NEW_TASK/CLEAR_TOP` ile MainActivity'yi açıyor; bazı OEM'lerin agresif arka plan kısıtlamalarında (ör. bazı Xiaomi/Huawei cihazları) davranış farklı olabilir — test ederken not al.
+- Faz 5: gerçek RevenueCat/Play Billing akışı (deneme başlatma, gerçek fiyatlar, sandbox satın alma) bu oturumda hiç test EDİLEMEDİ — gerçek anahtar/ürünler yok. `FakeSubscriptionRepository` ile tüm UI akışı (paywall, entitlement gating, ayarlar) doğrulandı ama gerçek Play Billing entegrasyonu (`RevenueCatSubscriptionRepository`) sadece kod incelemesiyle doğru olduğu düşünülüyor, çalıştırılarak doğrulanmadı.
+- Paywall'daki fiyatlar ($49.99/$89.99) sabit metin — gerçek RevenueCat ürünlerinden dinamik olarak çekilmiyor (bkz. CLAUDE.md Faz 5 notu, `ui/paywall/PaywallScreen.kt`'teki TODO).
 - ~~Faz 4'teki mola zamanlayıcısı bir foreground service DEĞİL...~~ **ÇÖZÜLDÜ** (bkz. CLAUDE.md "Yeni Kararlar" — WorkManager güvenilirlik düzeltmesi): "Mola bitti" bildirimi artık `BreakOverWorker` (WorkManager) ile, oturum başladığı anda (odak+mola gecikmesiyle) kuyruğa alınıyor — uygulama süreci mola sırasında öldürülse bile bildirim gelir. Görsel zamanlayıcı UI'ı hâlâ bellekte tutuluyor ama artık Room'daki `timer_state` tablosundan yeniden kurulabiliyor (bkz. TESTING.md § 8.4).
 - `TaskUiStatus.WAITING` eşiği (3 gün) Task'ın bir bitiş tarihi olmadığı için "oluşturulma zamanına göre" hesaplanıyor — gerçek bir "kaçırılmış görev" kavramı değil, sadece "bir süredir listede duran görev" için nötr bir görsel ipucu. Gerçek bir due-date özelliği eklenirse bu mantık gözden geçirilmeli.

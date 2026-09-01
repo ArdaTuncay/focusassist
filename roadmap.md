@@ -78,9 +78,9 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 - [x] Kaçırılan görevlerde kırmızı/cezalandırıcı UI YOK — nötr, yargılamayan dil — `TaskUiStatus.WAITING` (Task'ta due-date olmadığı için "oluşturulma zamanına göre bir süredir bekleyen görev" olarak yorumlandı), hafif arka plan tonu + "Bu görev bekliyor" metni. Ayrıca: erken durdurulan odak oturumları için "Oturumu bitirdin, X dakika odaklandın" nötr özeti (suçlayıcı bir dil yok).
 
 ### Faz 5 — Monetizasyon Akışı ve Onboarding (Hafta 5-6)
-- [ ] 7 günlük deneme + yıllık abonelik ($39-59/yıl) + lifetime seçeneği ($79-99)
-- [ ] Onboarding: "aha momenti"ni ilk 2 dakikada göster (ilk görev parçalama deneyimi)
-- [ ] Paywall yeri: değer gösterildikten sonra, hemen açılışta değil
+- [x] 7 günlük deneme + yıllık abonelik ($39-59/yıl) + lifetime seçeneği ($79-99) — Yıllık $49.99 (7 gün ücretsiz deneme), Ömür boyu $89.99 (placeholder fiyatlar, sabit metin — gerçek ürün tanımlandığında dinamik fiyata geçilmeli). `SubscriptionRepository` soyutlaması + RevenueCat/Fake implementasyonları.
+- [x] Onboarding: "aha momenti"ni ilk 2 dakikada göster (ilk görev parçalama deneyimi) — 3 ekranlı akış, canlı görev parçalama demosu, ilk görev otomatik kaydediliyor.
+- [x] Paywall yeri: değer gösterildikten sonra, hemen açılışta değil — zorla açılan bir paywall YOK; onboarding sonunda opsiyonel bir geçiş + görev parçalama sonucunda (ücretsiz kullanıcı için yerel sonuç geldiğinde) nazik bir ipucu + Ayarlar'da her zaman erişilebilir bir giriş noktası.
 
 ### Faz 6 — Test, ASO, Lansman (Hafta 7-8)
 - [ ] Kapalı test (internal testing track)
