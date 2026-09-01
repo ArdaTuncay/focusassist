@@ -46,3 +46,18 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # Faz 6: release build type artık minify+shrinkResources ile derleniyor. CI'da gerçek bir
+      # keystore YOK (secrets henüz kurulmadı) — bu yüzden R8/minify'ın kendisinin hatasız
+      # derlendiğini doğrulamak için imzasız bir release APK üretiliyor (app-release-unsigned.apk).
+      # Play Store'a yüklenebilir bir APK için gerçek keystore + local.properties (veya CI secrets)
+      # gerekiyor, bkz. README "Release İmzalama (Keystore)".
+      - name: Assemble unsigned release APK (R8/minify sanity check)
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload unsigned release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error

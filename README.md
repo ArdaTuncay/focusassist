@@ -16,6 +16,7 @@ Yetişkin ADHD kullanıcıları için göreve başlama paralizisi ve dikkat dağ
 
 ```bash
 ./gradlew assembleDebug      # debug APK
+./gradlew assembleRelease    # release APK — gerçek keystore yoksa İMZASIZ üretilir (bkz. aşağıda)
 ./gradlew testDebugUnitTest  # JVM unit testleri
 ./gradlew lintDebug          # Android Lint
 ./gradlew connectedAndroidTest  # cihaz/emulator bağlıyken enstrümantasyon testleri (Room DAO testi dahil)
@@ -23,6 +24,55 @@ Yetişkin ADHD kullanıcıları için göreve başlama paralizisi ve dikkat dağ
 
 `local.properties` içindeki `sdk.dir` bu makineye özel bir mutlak yoldur (gitignore'da) — başka bir
 makinede projeyi açarken Android Studio bunu otomatik oluşturur/günceller.
+
+## Release İmzalama (Keystore) — Faz 6
+
+`assembleRelease` şu an minify+shrinkResources açık şekilde derleniyor (R8, `./gradlew assembleRelease`
+ile bu oturumda hatasız test edildi) ama gerçek bir keystore olmadığı için **imzasız** bir APK üretiyor
+(`app/build/outputs/apk/release/app-release-unsigned.apk`) — Play Store'a bu haliyle YÜKLENEMEZ, sadece
+"derleniyor mu" doğrulaması için yeterli.
+
+Gerçek bir keystore oluşturmak için (bir kez, sonsuza kadar saklanmalı — **kaybedilirse uygulamayı asla
+güncelleyemezsin**):
+
+```bash
+keytool -genkey -v -keystore focusassist-release.keystore -alias focusassist \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Sorulan bilgileri doldur (isim, organizasyon vb. — gerçek olması gerekmiyor ama tutarlı olsun), iki ayrı
+şifre belirlemen istenecek (keystore şifresi + key şifresi, aynı da olabilirler). `.keystore` dosyasını
+**proje dizini DIŞINDA**, güvenli bir yerde sakla (asla git'e ekleme — zaten gitignore'da `*.keystore`
+var) ve bir şifre yöneticisine yedekle.
+
+Sonra `local.properties`'e (gitignore'da, commit edilmez) şu satırları ekle:
+
+```properties
+release.store.file=C\:\\tam\\yol\\focusassist-release.keystore
+release.store.password=...
+release.key.alias=focusassist
+release.key.password=...
+```
+
+Dördü de dolu olduğunda `./gradlew assembleRelease` otomatik olarak bu keystore ile imzalanmış bir APK
+üretir — kod tarafında hiçbir değişiklik gerekmez (bkz. `app/build.gradle.kts`'teki
+`hasReleaseSigningConfig` mantığı, Anthropic/RevenueCat anahtarlarıyla aynı desen).
+
+**Play Store için**: Google Play App Signing kullanmanı öneririz (Play Console ilk yüklemede senden bir
+"upload key" ister, Google kendi "app signing key"ini ayrıca tutar) — yukarıdaki keystore, upload key
+olarak kullanılabilir. Detaylar: https://support.google.com/googleplay/android-developer/answer/9842756
+
+## Versiyonlama
+
+`versionName` (semver: `MAJOR.MINOR.PATCH`, `app/build.gradle.kts`'te `appVersionName`) tek doğruluk
+kaynağı — `versionCode` ondan otomatik türetiliyor (`major*10_000 + minor*100 + patch`), elle
+senkronize etmen gerekmiyor. Yeni bir sürüm çıkarırken:
+
+1. `app/build.gradle.kts`'teki `appVersionName`'i güncelle (ör. `"0.1.0"` → `"0.2.0"`).
+2. `CHANGELOG.md`'ye yeni bir giriş ekle.
+3. MINOR ve PATCH değerlerinin her biri 0-99 aralığında kalmalı (aksi halde `versionCode` çakışabilir
+   — bu şema küçük/orta ölçekli bir v1 projesi için yeterli, aksini gerektirecek bir sürüm hacmine
+   ulaşılırsa gözden geçirilmeli).
 
 ## Mimari (özet)
 
