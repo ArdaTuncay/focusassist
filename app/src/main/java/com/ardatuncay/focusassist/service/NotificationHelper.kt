@@ -2,7 +2,9 @@ package com.ardatuncay.focusassist.service
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.ardatuncay.focusassist.MainActivity
 import com.ardatuncay.focusassist.R
@@ -40,10 +42,10 @@ object NotificationHelper {
     }
 
     fun buildFocusStatusNotification(context: Context): android.app.Notification {
-        val openAppIntent = android.content.Intent(context, MainActivity::class.java)
-        val pendingIntent = android.app.PendingIntent.getActivity(
+        val openAppIntent = Intent(context, MainActivity::class.java)
+        val pendingIntent = PendingIntent.getActivity(
             context, 0, openAppIntent,
-            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(context, context.getString(R.string.notification_channel_focus_id))
             .setSmallIcon(android.R.drawable.ic_menu_compass)
@@ -55,15 +57,33 @@ object NotificationHelper {
             .build()
     }
 
-    fun showNudgeNotification(context: Context, distractingAppLabel: String) {
+    /**
+     * Faz 3 nazik müdahale bildirimi. [title]/[text] [com.ardatuncay.focusassist.domain.intervention.InterventionMessages]
+     * tarafından üretiliyor (tona göre değişir). "Göreve dön" aksiyonu Odak sekmesini açıyor.
+     */
+    fun showNudgeNotification(context: Context, title: String, text: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
+
+        val returnToFocusIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_OPEN_FOCUS, true)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context, RETURN_TO_FOCUS_REQUEST_CODE, returnToFocusIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
         val notification = NotificationCompat.Builder(context, context.getString(R.string.notification_channel_nudge_id))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(context.getString(R.string.notification_nudge_title))
-            .setContentText(context.getString(R.string.notification_nudge_text, distractingAppLabel))
+            .setContentTitle(title)
+            .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .addAction(0, context.getString(R.string.notification_nudge_return_action), pendingIntent)
             .build()
         manager.notify(NUDGE_NOTIFICATION_ID, notification)
     }
+
+    private const val RETURN_TO_FOCUS_REQUEST_CODE = 2001
 }

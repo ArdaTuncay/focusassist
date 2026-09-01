@@ -4,8 +4,11 @@ import android.app.Application
 import com.ardatuncay.focusassist.billing.RevenueCatInitializer
 import com.ardatuncay.focusassist.data.local.AppDatabase
 import com.ardatuncay.focusassist.data.remote.claude.ClaudeTaskBreakdownProvider
+import com.ardatuncay.focusassist.data.repository.DistractorAppRepository
+import com.ardatuncay.focusassist.data.repository.FocusSessionRepository
 import com.ardatuncay.focusassist.data.repository.TaskBreakdownRepository
 import com.ardatuncay.focusassist.data.repository.TaskRepository
+import com.ardatuncay.focusassist.data.repository.UserPreferencesRepository
 import com.ardatuncay.focusassist.domain.breakdown.TaskBreakdownProvider
 import com.ardatuncay.focusassist.service.NotificationHelper
 
@@ -15,6 +18,9 @@ class FocusAssistApplication : Application() {
     // Görev listesi Faz 1 kapsamı büyürse (birden fazla repository) bu yeniden değerlendirilmeli.
     val database: AppDatabase by lazy { AppDatabase.getInstance(this) }
     val taskRepository: TaskRepository by lazy { TaskRepository(database.taskDao()) }
+    val focusSessionRepository: FocusSessionRepository by lazy { FocusSessionRepository(database.focusSessionDao()) }
+    val userPreferencesRepository: UserPreferencesRepository by lazy { UserPreferencesRepository(database.userPreferencesDao()) }
+    val distractorAppRepository: DistractorAppRepository by lazy { DistractorAppRepository(database.distractorAppDao()) }
 
     // BuildConfig.ANTHROPIC_API_KEY boşsa (gerçek anahtar girilmediyse) bulut sağlayıcı hiç
     // oluşturulmaz; TaskBreakdownRepository bunu null görüp doğrudan yerel kural motorunu kullanır

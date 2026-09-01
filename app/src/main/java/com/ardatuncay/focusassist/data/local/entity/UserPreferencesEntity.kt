@@ -6,6 +6,11 @@ import androidx.room.PrimaryKey
 /**
  * Tek satırlık tercih tablosu (id her zaman SINGLETON_ID). Ayrı bir key-value tablosu yerine
  * bu basit yaklaşım tercih edildi çünkü v1'de sadece birkaç sabit tercih var.
+ *
+ * nudgePollingIntervalSeconds KASITLI OLARAK KULLANILMIYOR ve DOKUNULMADI — FocusMonitorService hâlâ
+ * sabit 3sn kullanıyor (bkz. CLAUDE.md "Bekleyen Kararlar"). Bu alan polling aralığıyla ilgili;
+ * interventionCooldownMinutes ise TAMAMEN FARKLI bir kavram (aynı uygulama için art arda bildirim
+ * spamlemeyi önleyen throttle) — ikisini birbirine karıştırma.
  */
 @Entity(tableName = "user_preferences")
 data class UserPreferencesEntity(
@@ -13,7 +18,11 @@ data class UserPreferencesEntity(
     val distractionNudgesEnabled: Boolean = true,
     val nudgePollingIntervalSeconds: Int = 3,
     val breakDurationMinutes: Int = 5,
-    val gentleToneEnabled: Boolean = true
+    // InterventionTone.name olarak saklanıyor (bkz. domain/intervention/InterventionTone.kt).
+    val interventionTone: String = "GENTLE",
+    // Aynı dağıtıcı uygulama için iki müdahale arasındaki minimum süre. Varsayılan 5dk:
+    // agresif olmayan, düşük sıklıklı (roadmap.md Faz 3 gereksinimi).
+    val interventionCooldownMinutes: Int = 5
 ) {
     companion object {
         const val SINGLETON_ID = 0

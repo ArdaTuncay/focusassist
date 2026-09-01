@@ -28,14 +28,15 @@ makinede projeyi açarken Android Studio bunu otomatik oluşturur/günceller.
 
 ```
 app/src/main/java/com/ardatuncay/focusassist/
-├── data/local/        # Room: entity'ler, DAO'lar, AppDatabase
-├── data/remote/claude/# Claude Messages API görev parçalama implementasyonu
-├── data/repository/   # Room -> domain model dönüşümü, cache/fallback orkestrasyonu
-├── domain/model/      # UI/ViewModel'in gördüğü saf Kotlin modelleri
-├── domain/breakdown/  # TaskBreakdownProvider arayüzü + yerel kural motoru
-├── service/           # UsageStatsManager polling, foreground service, bildirimler
-├── billing/           # RevenueCat kurulum placeholder'ı
-└── ui/                # Compose ekranları, tema, navigasyon
+├── data/local/          # Room: entity'ler, DAO'lar, AppDatabase
+├── data/remote/claude/  # Claude Messages API görev parçalama implementasyonu
+├── data/repository/     # Room -> domain model dönüşümü, cache/fallback orkestrasyonu
+├── domain/model/        # UI/ViewModel'in gördüğü saf Kotlin modelleri
+├── domain/breakdown/    # TaskBreakdownProvider arayüzü + yerel kural motoru
+├── domain/intervention/ # Müdahale planlama: ton, mesaj, cooldown/throttle (Android'e bağımsız, saf Kotlin)
+├── service/             # UsageStatsManager polling, foreground service, bildirimler, yüklü uygulama listesi
+├── billing/             # RevenueCat kurulum placeholder'ı
+└── ui/                  # Compose ekranları (tasklist, focus, breakdown, settings, distractors), tema, navigasyon
 ```
 
 DI framework (Hilt/Koin) kasıtlı olarak eklenmedi — v1 iskeletinin boyutu için gereksiz; ihtiyaç
@@ -47,8 +48,9 @@ büyürse (çoklu repository, test edilebilirlik baskısı) yeniden değerlendir
 `UsageStatsManager` + foreground service polling kullanıldı:
 
 - **Algılama yöntemi**: `FocusMonitorService` her 3 saniyede bir (`FocusMonitorService.DEFAULT_POLLING_INTERVAL_MS`)
-  `UsageStatsManager.queryEvents()` çağırıp `MOVE_TO_FOREGROUND` olaylarını `DistractingApps.PACKAGE_NAMES`
-  listesiyle karşılaştırıyor.
+  `UsageStatsManager.queryEvents()` çağırıp `MOVE_TO_FOREGROUND` olaylarını kullanıcının Ayarlar'dan
+  seçtiği dağıtıcı uygulama listesiyle (`data_local.entity.DistractorAppEntity`, bkz. Faz 3 bölümü)
+  karşılaştırıyor.
 - **Neden polling?** UsageStatsManager gerçek zamanlı bir callback/push API'si sunmuyor. Bu, teorik en
   kötü durum gecikmesinin polling aralığına (3sn) eşit olduğu, ortalama gecikmenin ~1.5sn olduğu
   anlamına geliyor. Kod içi ölçüm: her algılamada gerçek gecikme (`DistractionEvent.latencyMillis`)
@@ -56,8 +58,8 @@ büyürse (çoklu repository, test edilebilirlik baskısı) yeniden değerlendir
   `TESTING.md`ye bakın.
 - **Sonuç**: Spike başarılı — derleniyor, mantık çalışıyor (bkz. `TaskDaoTest`, manuel test adımları).
   "Anında" değil ama "birkaç saniye içinde, şeffaf bildirimle" müdahale roadmap.md'deki hedefle uyumlu.
-  Pil tüketimi gerçek cihazda ölçülmeli (bkz. TESTING.md) — 3sn'lik polling aralığı ileride
-  UserPreferences'tan okunacak şekilde ayarlanabilir hale getirilecek (Faz 3).
+  Pil tüketimi gerçek cihazda ölçülmeli (bkz. TESTING.md). Polling aralığı (3sn) **bilinçli olarak
+  hâlâ sabit** — bkz. CLAUDE.md "Bekleyen Kararlar".
 
 ## RevenueCat / Play Billing
 
@@ -100,6 +102,28 @@ kod tarafında hazır — anahtarı **kaynağa yazma**:
    ekledikten sonra bir görev üzerinde "Adımlara böl"ü deneyip sonucun altındaki etiketin "Bulut
    önerisi" olduğunu doğrula — "Çevrimdışı öneri" görürsen `adb logcat -s
    FocusAssist/TaskBreakdownRepository:W` ile hatayı incele.
+
+## Dikkat Dağınıklığı Ajanı (Faz 3)
+
+Faz 0'daki sabit dağıtıcı uygulama listesi kaldırıldı; artık kullanıcı **Ayarlar → Dağıtıcı
+uygulamaları yönet**'ten cihazdaki yüklü uygulamalar arasından seçim yapıyor (`DistractorAppEntity`,
+Room'da saklanıyor). Akış:
+
+1. `FocusMonitorService` bir dağıtıcı uygulama algıladığında `InterventionPlanner`'a soruyor:
+   - Bildirimler kapalıysa (Ayarlar) → müdahale YOK.
+   - Aktif bir `FocusSession` yoksa (kullanıcı "Odak modunu başlat"a basmadıysa) → müdahale YOK.
+   - Aynı uygulama için cooldown dolmadıysa (`InterventionThrottle`, varsayılan 5dk, Ayarlar'dan
+     1/5/10/15dk arasında seçilebilir) → müdahale YOK.
+   - Hepsi geçerse: `InterventionMessages` seçili tona (Nazik/Kısa ve net/Esprili — Ayarlar'dan
+     seçilir, varsayılan Nazik) göre bir mesaj üretir; oturuma bir görev bağlıysa mesaj görev adını
+     içerir.
+2. Bildirimdeki **"Göreve dön"** aksiyonu `MainActivity`'yi `EXTRA_OPEN_FOCUS` ile açar, uygulama
+   Odak sekmesine yönlendirir (uygulama arka planda/kapalı olsa da).
+3. Tüm müdahale planlama mantığı (`domain/intervention/`) Android'e bağımlı değil — saf Kotlin,
+   Room/Service olmadan unit test edilebiliyor.
+
+**Kasıtlı olarak yapılmadı** (roadmap.md'de v2'ye ertelenmiş): öğrenen/kişiselleşen müdahale
+algoritması. Sadece 3 sabit ton seçeneği var, hiçbiri kullanıcı davranışına göre uyum sağlamıyor.
 
 ## Privacy Policy
 

@@ -73,6 +73,9 @@ android {
         // mipmap-anydpi-v26 standart adaptive icon konvansiyonudur (Android Studio şablonuyla aynı);
         // "-v26" olmadan AAPT kaynağı çözemiyor, bu yüzden bu nitpick kasıtlı olarak kapatıldı.
         disable += "ObsoleteSdkInt"
+        // Türkçede bu formatın plural karşılığı yok ("1 dakikada" / "5 dakikada" aynı yapıda);
+        // plurals.xml eklemek gereksiz karmaşıklık katardı.
+        disable += "PluralsCandidate"
     }
 }
 

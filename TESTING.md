@@ -22,21 +22,25 @@ veya `app/build/outputs/apk/debug/app-debug.apk` dosyasını cihaza elle kopyala
 
 ## 3. Odak Modunu Başlat ve Bildirim Gecikmesini Ölç
 
-1. **Odak modunu başlat**'a dokun. Bildirim çubuğunda düşük öncelikli, kalıcı "Odak modu aktif"
-   bildirimini görmelisin (sesiz, şeffaf — kullanıcıyı rahatsız etmiyor).
-2. Bir terminalden logcat'i izle:
+> **Not (Faz 3 sonrası)**: dağıtıcı uygulama listesi artık sabit değil — önce § 7.1'deki gibi en az
+> bir uygulama seçmen gerekiyor, yoksa Odak ekranı uyarı gösterir ve hiçbir bildirim tetiklenmez.
+
+1. § 7.1'i takip ederek en az bir dağıtıcı uygulama seç.
+2. **Odak modunu başlat**'a dokun (görev seçmeden "Genel odaklanma" ile de başlayabilirsin).
+   Bildirim çubuğunda düşük öncelikli, kalıcı "Odak modu aktif" bildirimini görmelisin (sesiz,
+   şeffaf — kullanıcıyı rahatsız etmiyor).
+3. Bir terminalden logcat'i izle:
    ```bash
    adb logcat -s FocusAssist/DistractionDetector:D FocusAssist/FocusMonitorService:D
    ```
-3. Instagram, TikTok, YouTube gibi `DistractingApps.PACKAGE_NAMES` listesindeki bir uygulamayı aç
-   (liste `service/DistractingApps.kt` içinde — cihazında bunlardan biri kurulu olmalı).
-4. Birkaç saniye içinde:
+4. Seçtiğin dağıtıcı uygulamalardan birini aç.
+5. Birkaç saniye içinde:
    - Logcat'te `Dağıtıcı uygulama algılandı: <paket>, gecikme=XXXXms` satırını görmelisin.
-   - Telefonda "Dikkatin dağılmış olabilir" başlıklı nazik bir bildirim gelmeli.
-5. **Beklenen gecikme aralığı**: 0–3000ms (polling aralığı 3 saniye, bkz. README). Ortalama ~1500ms
+   - Telefonda nazik bir müdahale bildirimi gelmeli (metin, § 7.2'deki ton ayarına göre değişir).
+6. **Beklenen gecikme aralığı**: 0–3000ms (polling aralığı 3 saniye, bkz. README). Ortalama ~1500ms
    civarında olmalı. Loglanan `latencyMillis` değerlerini birkaç deneme için not al — bu, Faz 0
    spike'ının "kaç saniyede tepki" sorusunun somut cevabı.
-6. **Odak modunu durdur**'a dokun, kalıcı bildirimin kaybolduğunu doğrula.
+7. **Odak modunu durdur**'a dokun, kalıcı bildirimin kaybolduğunu doğrula.
 
 ## 4. Pil Tüketimi Ölçümü (gerçek cihazda, elle yapılmalı)
 
@@ -79,9 +83,48 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 5. Anahtar yanlış/geçersizse: hata mesajı GÖRÜLMEMELİ, sessizce "Çevrimdışı öneri"ye düşmeli —
    `adb logcat -s FocusAssist/TaskBreakdownRepository:W` ile gerçek nedeni (HTTP 401 vb.) gör.
 
+## 7. Dikkat Dağınıklığı Ajanı (Faz 3)
+
+### 7.1 Dağıtıcı Uygulama Seçimi
+
+1. **Ayarlar** sekmesine geç, **"Dağıtıcı uygulamaları yönet"**'e dokun.
+2. Cihazdaki yüklü, launcher'ı olan uygulamaların (ikon + isim) listelendiğini doğrula. FocusAssist'in
+   kendisinin listede OLMADIĞINI doğrula.
+3. Birkaç uygulamayı (ör. Instagram, YouTube, TikTok — hangileri kuruluysa) işaretle.
+4. Geri dön, uygulamayı tamamen kapat/yeniden aç, tekrar bu ekrana gir — seçimlerin kalıcı olduğunu
+   (Room'da saklandığını) doğrula.
+
+### 7.2 Nazik Müdahale Mesajı ve "Göreve dön" Aksiyonu
+
+1. **Görevler** sekmesinde tamamlanmamış bir görev olduğundan emin ol (yoksa bir tane ekle).
+2. **Odak** sekmesine geç, "Ne üzerinde çalışıyorsun?" açılır menüsünden o görevi seç, **Odak modunu
+   başlat**'a dokun.
+3. Seçili bir dağıtıcı uygulamayı aç. Gelen bildirimde:
+   - Görev adının mesaj içinde geçtiğini doğrula (ör. "Instagram'a geçtin. '<görev adı>' seni
+     bekliyor...").
+   - Bildirime dokun (veya "Göreve dön" aksiyonuna dokun) — uygulamanın **Odak** sekmesini açması
+     gerekiyor (uygulama arka plandaysa da, tamamen kapalıysa da).
+4. **Odak modunu durdur**, sonra tekrar **hiçbir görev seçmeden** ("Genel odaklanma") başlat, bir
+   dağıtıcı uygulama aç — bu sefer mesajın görev adı OLMADAN genel bir ifade kullandığını doğrula.
+5. **Odak modunu durdurup** (aktif oturum yokken) bir dağıtıcı uygulama aç — HİÇBİR bildirim
+   gelmemeli (roadmap.md gereksinimi: aktif oturum yoksa müdahale yok).
+
+### 7.3 Ton ve Cooldown Ayarları
+
+1. **Ayarlar** sekmesinde müdahale tonunu "Kısa ve net" veya "Esprili" olarak değiştir.
+2. Odak modunu başlat, bir dağıtıcı uygulama aç — bildirim metninin değişen tona uygun olduğunu
+   doğrula (bkz. `InterventionMessages.kt`).
+3. Cooldown'ı "1 dakika" yap, aynı dağıtıcı uygulamayı arka arkaya birkaç kez aç/kapat (30sn içinde) —
+   **sadece ilk seferde** bildirim gelmeli, sonrakiler cooldown dolana kadar sessiz kalmalı (throttle
+   doğrulaması). 1 dakika sonra tekrar açtığında bildirim tekrar gelmeli.
+4. "Dikkat dağınıklığı bildirimleri" anahtarını kapat, bir dağıtıcı uygulama aç — hiçbir bildirim
+   gelmemeli (aktif oturum olsa bile).
+
 ## Bilinen Sınırlamalar (v1 spike)
 
-- Dağıtıcı uygulama listesi sabit kodlanmış, kullanıcı tarafından düzenlenemiyor (Faz 3'te ele alınacak).
-- Polling aralığı sabit 3sn, ayarlanamıyor (Faz 3'te UserPreferences'a taşınacak).
+- Polling aralığı sabit 3sn, bilinçli olarak değiştirilmedi (bkz. CLAUDE.md "Bekleyen Kararlar" —
+  fiziksel cihaz testi sonucuna göre gözden geçirilecek).
 - Emulator'de `UsageStatsManager` olayları bazen gecikmeli/tutarsız gelebilir — mümkünse fiziksel cihazda test et.
 - `ClaudeTaskBreakdownProvider` bu geliştirme oturumunda gerçek bir API anahtarıyla hiç test edilmedi (bkz. CLAUDE.md Faz 2 notları). İlk denemede beklenmedik bir hata alırsan `parseSteps` fonksiyonundaki JSON çıkarma mantığını kontrol et.
+- `FocusViewModel`, "odak modu aktif mi" durumunu sadece Room'daki açık bir `FocusSession` satırı olup olmadığına bakarak belirliyor — gerçek `FocusMonitorService`'in çalışıp çalışmadığını değil. Uygulama işlemi (process) servis çalışırken sistem tarafından öldürülürse UI "aktif" göstermeye devam edebilir ama bildirim gelmeyebilir. v1 spike için kabul edilebilir bir sınırlama; gerçek cihazda uzun süreli testte bu senaryoya dikkat et.
+- Faz 3'ün "Göreve dön" aksiyonu `FLAG_ACTIVITY_NEW_TASK/CLEAR_TOP` ile MainActivity'yi açıyor; bazı OEM'lerin agresif arka plan kısıtlamalarında (ör. bazı Xiaomi/Huawei cihazları) davranış farklı olabilir — test ederken not al.

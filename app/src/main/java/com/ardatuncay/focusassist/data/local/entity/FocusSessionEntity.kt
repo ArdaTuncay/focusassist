@@ -10,5 +10,8 @@ data class FocusSessionEntity(
     val endedAtMillis: Long? = null,
     val plannedDurationMinutes: Int,
     val distractionCount: Int = 0,
-    val wasCompleted: Boolean = false
+    val wasCompleted: Boolean = false,
+    // Faz 3: müdahale bildiriminde "[Görev adı] seni bekliyor" diyebilmek için. Opsiyonel — kullanıcı
+    // görev seçmeden de genel bir odak oturumu başlatabilir (bkz. FocusScreen).
+    val taskTitle: String? = null
 )

@@ -22,10 +22,14 @@ data class DistractionEvent(
  * Bu, algılama gecikmesinin teorik üst sınırının polling aralığına eşit olduğu anlamına gelir
  * (ortalama gecikme ~ aralık/2). Ölçülen gerçek gecikmeler [DistractionEvent.latencyMillis] ile
  * loglanır — gerçek cihazda ölçüm için TESTING.md'ye bakın.
+ *
+ * Faz 3: dağıtıcı uygulama listesi artık sabit değil, [distractingPackagesProvider] her poll'da
+ * çağrılıyor (Room'dan okunuyor) — kullanıcı listeyi düzenlediğinde servisi yeniden başlatmasına
+ * gerek kalmıyor.
  */
 class DistractionDetector(
     private val usageStatsManager: UsageStatsManager,
-    private val distractingPackages: Set<String> = DistractingApps.PACKAGE_NAMES
+    private val distractingPackagesProvider: suspend () -> Set<String>
 ) {
     private var lastQueriedUntilMillis: Long = System.currentTimeMillis()
 
@@ -33,7 +37,10 @@ class DistractionDetector(
      * [lastQueriedUntilMillis] ile şimdi arasındaki foreground geçişlerini tarar.
      * Aralıkta birden fazla dağıtıcı uygulama açılmışsa en sonuncusunu döndürür.
      */
-    fun pollForDistraction(): DistractionEvent? {
+    suspend fun pollForDistraction(): DistractionEvent? {
+        val distractingPackages = distractingPackagesProvider()
+        if (distractingPackages.isEmpty()) return null
+
         val now = System.currentTimeMillis()
         val queryFrom = lastQueriedUntilMillis
         lastQueriedUntilMillis = now

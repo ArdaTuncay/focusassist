@@ -67,10 +67,10 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 - [x] Sonuç önbellekleme (aynı görev tekrar sorulduğunda API çağrısı yapma) — Room `task_breakdown_cache` tablosu, normalize edilmiş görev metni anahtar. Unit test ile doğrulandı (aynı görev iki kez sorulduğunda sağlayıcı sadece bir kez çağrılıyor).
 
 ### Faz 3 — Dikkat Dağınıklığı Ajanı (Hafta 3-5)
-- [ ] UsageStatsManager entegrasyonu, kullanıcı tanımlı "dağıtıcı uygulamalar" listesi
-- [ ] Foreground service + düşük öncelikli, şeffaf bildirim ("Odak modu aktif")
-- [ ] Nazik müdahale mantığı (kural-tabanlı v1, öğrenen/kişiselleşen v2)
-- [ ] Kullanıcının müdahale sıklığını/tonunu özelleştirebilmesi (agresif olmayan varsayılan)
+- [x] UsageStatsManager entegrasyonu, kullanıcı tanımlı "dağıtıcı uygulamalar" listesi — Faz 0'daki sabit liste kaldırıldı; `DistractorAppEntity` (Room) + PackageManager tabanlı seçim ekranı (Ayarlar → Dağıtıcı uygulamaları yönet).
+- [x] Foreground service + düşük öncelikli, şeffaf bildirim ("Odak modu aktif") — Faz 0'da kuruldu, bu fazda değişmedi.
+- [x] Nazik müdahale mantığı (kural-tabanlı v1, öğrenen/kişiselleşen v2) — `InterventionPlanner`: aktif FocusSession yoksa müdahale yok, bildirim görev adını referans alıyor, "Göreve dön" aksiyonu var. Öğrenen/kişiselleşen algoritma eklenmedi (v2'ye ertelendiği gibi kaldı).
+- [x] Kullanıcının müdahale sıklığını/tonunu özelleştirebilmesi (agresif olmayan varsayılan) — Ayarlar ekranı: 3 ton seçeneği (Nazik/Kısa ve net/Esprili, varsayılan Nazik) + cooldown 1/5/10/15dk (varsayılan 5dk) + genel açma/kapama anahtarı.
 
 ### Faz 4 — Zamanlayıcı ve "Guilt-Free" Tasarım (Hafta 4-5, paralel)
 - [ ] Dairesel/timeline görsel zamanlayıcı widget

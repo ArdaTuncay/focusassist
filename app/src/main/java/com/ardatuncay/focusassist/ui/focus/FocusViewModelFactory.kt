@@ -1,0 +1,20 @@
+package com.ardatuncay.focusassist.ui.focus
+
+import android.app.Application
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.ardatuncay.focusassist.data.repository.DistractorAppRepository
+import com.ardatuncay.focusassist.data.repository.FocusSessionRepository
+import com.ardatuncay.focusassist.data.repository.TaskRepository
+
+class FocusViewModelFactory(
+    private val application: Application,
+    private val focusSessionRepository: FocusSessionRepository,
+    private val taskRepository: TaskRepository,
+    private val distractorAppRepository: DistractorAppRepository
+) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        @Suppress("UNCHECKED_CAST")
+        return FocusViewModel(application, focusSessionRepository, taskRepository, distractorAppRepository) as T
+    }
+}

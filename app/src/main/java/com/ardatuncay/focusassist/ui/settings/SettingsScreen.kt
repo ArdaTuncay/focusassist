@@ -1,0 +1,116 @@
+package com.ardatuncay.focusassist.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.ardatuncay.focusassist.R
+import com.ardatuncay.focusassist.domain.intervention.InterventionTone
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel, onManageDistractorsClick: () -> Unit) {
+    val prefs by viewModel.preferences.collectAsState()
+    val selectedTone = InterventionTone.fromStorageValue(prefs.interventionTone)
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_screen_title)) }) }
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding)) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_nudges_enabled)) },
+                trailingContent = {
+                    Switch(
+                        checked = prefs.distractionNudgesEnabled,
+                        onCheckedChange = { viewModel.setNudgesEnabled(it) }
+                    )
+                }
+            )
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.settings_tone_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(16.dp)
+            )
+            InterventionTone.entries.forEach { tone ->
+                ToneRow(
+                    tone = tone,
+                    selected = tone == selectedTone,
+                    onSelect = { viewModel.setTone(tone) }
+                )
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.settings_cooldown_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(16.dp)
+            )
+            COOLDOWN_OPTIONS_MINUTES.forEach { minutes ->
+                CooldownRow(
+                    minutes = minutes,
+                    selected = minutes == prefs.interventionCooldownMinutes,
+                    onSelect = { viewModel.setCooldownMinutes(minutes) }
+                )
+            }
+
+            HorizontalDivider()
+
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_manage_distractors)) },
+                modifier = Modifier.selectable(selected = false, onClick = onManageDistractorsClick)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToneRow(tone: InterventionTone, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.Start
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        Text(tone.displayLabel, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
+    }
+}
+
+@Composable
+private fun CooldownRow(minutes: Int, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.Start
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        Text(
+            stringResource(R.string.settings_cooldown_minutes_format, minutes),
+            modifier = Modifier.padding(start = 8.dp, top = 12.dp)
+        )
+    }
+}

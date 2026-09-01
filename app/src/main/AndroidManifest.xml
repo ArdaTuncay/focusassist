@@ -17,6 +17,18 @@
     <!-- Faz 2: bulut LLM görev parçalama (Claude Messages API) için gerekli. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!--
+        Faz 3: Android 11+ paket görünürlük filtrelemesi nedeniyle, "dağıtıcı uygulama" seçim
+        ekranında yüklü uygulamaları listeleyebilmek (queryIntentActivities) için gerekli.
+        Sadece launcher'ı olan uygulamalar görünür — diğer paketlere erişim yok.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".FocusAssistApplication"
         android:allowBackup="true"

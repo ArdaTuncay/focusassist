@@ -11,8 +11,7 @@
     <string name="notification_channel_nudge_id">focus_nudge_channel</string>
     <string name="notification_channel_nudge_name">Nazik hatırlatmalar</string>
     <string name="notification_channel_nudge_desc">Dikkat dağıtıcı bir uygulama açtığında gösterilen nazik hatırlatma.</string>
-    <string name="notification_nudge_title">Dikkatin dağılmış olabilir</string>
-    <string name="notification_nudge_text">%1$s açtın. Odaklandığın göreve dönmek ister misin?</string>
+    <string name="notification_nudge_return_action">Göreve dön</string>
 
     <string name="task_list_title">Görevlerim</string>
     <string name="task_list_empty">Henüz görev yok. Eklemek için + düğmesine dokun.</string>
@@ -26,4 +25,17 @@
     <string name="focus_grant_usage_access">İzin ver</string>
     <string name="focus_start">Odak modunu başlat</string>
     <string name="focus_stop">Odak modunu durdur</string>
+    <string name="focus_task_picker_label">Ne üzerinde çalışıyorsun? (opsiyonel)</string>
+    <string name="focus_task_picker_none">Genel odaklanma (görev seçmeden)</string>
+    <string name="focus_no_distractors_warning">Henüz dağıtıcı uygulama seçmedin — bildirim gönderilemez. Ayarlar\'dan ekleyebilirsin.</string>
+
+    <string name="settings_screen_title">Ayarlar</string>
+    <string name="settings_nudges_enabled">Dikkat dağınıklığı bildirimleri</string>
+    <string name="settings_tone_title">Müdahale tonu</string>
+    <string name="settings_cooldown_title">Bildirim sıklığı</string>
+    <string name="settings_cooldown_minutes_format">En fazla %1$d dakikada bir</string>
+    <string name="settings_manage_distractors">Dağıtıcı uygulamaları yönet</string>
+
+    <string name="distractor_apps_title">Dağıtıcı Uygulamalar</string>
+    <string name="distractor_apps_hint">Odak modu aktifken bu uygulamalardan birine geçersen nazik bir hatırlatma alırsın.</string>
 </resources>

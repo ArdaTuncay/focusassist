@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.ardatuncay.focusassist.data.local.dao.DistractorAppDao
 import com.ardatuncay.focusassist.data.local.dao.FocusSessionDao
 import com.ardatuncay.focusassist.data.local.dao.TaskBreakdownCacheDao
 import com.ardatuncay.focusassist.data.local.dao.TaskDao
 import com.ardatuncay.focusassist.data.local.dao.UserPreferencesDao
+import com.ardatuncay.focusassist.data.local.entity.DistractorAppEntity
 import com.ardatuncay.focusassist.data.local.entity.FocusSessionEntity
 import com.ardatuncay.focusassist.data.local.entity.TaskBreakdownCacheEntity
 import com.ardatuncay.focusassist.data.local.entity.TaskEntity
@@ -18,9 +20,10 @@ import com.ardatuncay.focusassist.data.local.entity.UserPreferencesEntity
         TaskEntity::class,
         FocusSessionEntity::class,
         UserPreferencesEntity::class,
-        TaskBreakdownCacheEntity::class
+        TaskBreakdownCacheEntity::class,
+        DistractorAppEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun focusSessionDao(): FocusSessionDao
     abstract fun userPreferencesDao(): UserPreferencesDao
     abstract fun taskBreakdownCacheDao(): TaskBreakdownCacheDao
+    abstract fun distractorAppDao(): DistractorAppDao
 
     companion object {
         private const val DATABASE_NAME = "focusassist.db"
