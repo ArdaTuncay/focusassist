@@ -22,6 +22,33 @@ val anthropicApiKey: String = localProperties.getProperty("anthropic.api.key") ?
 // AYNI desen kullanılıyor artık — local.properties -> BuildConfig, asla kaynağa gömülmez.
 val revenueCatApiKey: String = localProperties.getProperty("revenuecat.api.key") ?: ""
 
+// Faz 6: gerçek release keystore'u da AYNI desen — local.properties'e (gitignore'da) girilir,
+// asla kaynağa/git'e gömülmez. Dördü de doluysa gerçek imzalama config'i kullanılır; biri bile
+// eksikse `signingConfig` hiç atanmaz ve AGP imzasız bir release APK üretir (app-release-unsigned.apk)
+// — gerçek keystore eklenene kadar beklenen, derlemeyi bozmayan durum budur. Nasıl keystore
+// oluşturulacağı için README "Release İmzalama (Keystore)" bölümüne bak.
+val releaseStoreFile: String? = localProperties.getProperty("release.store.file")
+val releaseStorePassword: String? = localProperties.getProperty("release.store.password")
+val releaseKeyAlias: String? = localProperties.getProperty("release.key.alias")
+val releaseKeyPassword: String? = localProperties.getProperty("release.key.password")
+val hasReleaseSigningConfig: Boolean = !releaseStoreFile.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
+// Versiyonlama şeması (Faz 6): versionName TEK doğruluk kaynağı (semver MAJOR.MINOR.PATCH,
+// bkz. CHANGELOG.md — her sürüm orada da bir giriş olarak tutulmalı). versionCode ondan türetiliyor
+// (major*10_000 + minor*100 + patch) — Play Console her yüklemede kesinlikle artan bir versionCode
+// istiyor; bu şema MINOR/PATCH artışlarında elle senkronize etmeyi gerektirmeden doğru sırayı
+// garanti ediyor (ör. 0.2.0 -> 10200, 0.1.1 -> 10101 gibi hatalara düşmeden — MINOR/PATCH her biri
+// 0-99 aralığında kalmalı, aksi halde versionCode çakışabilir).
+val appVersionName = "0.1.0"
+fun versionCodeFor(versionName: String): Int {
+    val parts = versionName.split(".").map { it.toInt() }
+    val (major, minor, patch) = Triple(parts[0], parts[1], parts[2])
+    return major * 10_000 + minor * 100 + patch
+}
+
 android {
     namespace = "com.ardatuncay.focusassist"
     compileSdk = 36
@@ -30,21 +57,36 @@ android {
         applicationId = "com.ardatuncay.focusassist"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionCodeFor(appVersionName)
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "ANTHROPIC_API_KEY", "\"$anthropicApiKey\"")
         buildConfigField("String", "REVENUECAT_API_KEY", "\"$revenueCatApiKey\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigningConfig) {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
