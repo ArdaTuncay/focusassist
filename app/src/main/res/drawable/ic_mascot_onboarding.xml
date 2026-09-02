@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Maskot "Kütük" — Onboarding pozu (açık tema). Geometri design-reference/FocusAssist Screens.dc.html'den birebir. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#D9A441"
+        android:pathData="M40,40 H60 A16,16 0 0 1 76,56 V66 A16,16 0 0 1 60,82 H40 A16,16 0 0 1 24,66 V56 A16,16 0 0 1 40,40 Z
+                           M45,26 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0
+                           M27,86 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0
+                           M59,86 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path
+        android:strokeColor="#D9A441"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M50,31 L50,40" />
+    <path
+        android:fillColor="#2B2825"
+        android:pathData="M36,58 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0
+                           M56,58 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:strokeColor="#2B2825"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M43,70 Q50,74 57,70" />
+</vector>

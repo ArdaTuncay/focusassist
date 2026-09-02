@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Maskot "Kütük" — Kutlama pozu (koyu tema). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#E3B15C"
+        android:pathData="M40,38 H60 A16,16 0 0 1 76,54 V66 A16,16 0 0 1 60,82 H40 A16,16 0 0 1 24,66 V54 A16,16 0 0 1 40,38 Z
+                           M23,80 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0
+                           M63,80 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path
+        android:fillColor="#F0C978"
+        android:pathData="M43,12 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path
+        android:strokeColor="#E3B15C"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:pathData="M50,19 L50,38" />
+    <path
+        android:strokeColor="#211E1A"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M40,56 l3,3 m-3,0 l3,-3 M60,56 l3,3 m-3,0 l3,-3" />
+    <path
+        android:strokeColor="#211E1A"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M43,68 Q50,76 57,68" />
+</vector>

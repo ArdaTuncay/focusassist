@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Maskot "Kütük" — Mola (BREAK) pozu (koyu tema). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#E3B15C"
+        android:pathData="M36,52 H64 A16,16 0 0 1 80,68 V68 A16,16 0 0 1 64,84 H36 A16,16 0 0 1 20,68 V68 A16,16 0 0 1 36,52 Z
+                           M65.5,38 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+    <path
+        android:strokeColor="#E3B15C"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:pathData="M38,40 q12,-10 24,0" />
+    <path
+        android:strokeColor="#211E1A"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M32,66 q5,3 9,0 M59,66 q5,3 9,0" />
+</vector>

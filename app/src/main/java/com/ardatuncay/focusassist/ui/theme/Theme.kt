@@ -1,47 +1,76 @@
 package com.ardatuncay.focusassist.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
+/**
+ * design-reference/'teki Claude Design çıktısından (FocusAssist Screens.dc.html) çıkarılan
+ * marka renk sistemi — "alarm değil, şafak": odak=amber, mola=toz mavisi. Material You'nun
+ * varsayılan dinamik (lavanta/mor) rengi KASITLI OLARAK KALDIRILDI — dynamicColor artık
+ * varsayılan olarak false (design brief'in "Material You'nun mevcut varsayılan moru tamamen
+ * kaldırılsın" gereksinimi).
+ *
+ * Rol eşlemesi (CircularTimerView gibi mevcut composable'lar ZATEN colorScheme.primary /
+ * .tertiary / .surfaceVariant kullanıyordu — bu yüzden kod değişmeden, sadece bu rollerin
+ * karşılık geldiği renkler değişerek odak/mola halkaları otomatik doğru renklere kavuştu):
+ * primary=odak amber, tertiary=mola periwinkle, secondary=mola periwinkle (ikincil aksiyonlar).
+ */
 private val LightColors = lightColorScheme(
-    primary = FocusGreen40,
-    background = FocusNeutral99,
-    surface = FocusNeutral99,
-    onBackground = FocusNeutral10,
-    onSurface = FocusNeutral10
+    primary = LightFocusAccent,
+    onPrimary = LightOnBackground,
+    primaryContainer = LightFocusAccent,
+    onPrimaryContainer = LightOnBackground,
+    secondary = LightBreakAccent,
+    onSecondary = LightOnBackground,
+    secondaryContainer = LightBreakAccent,
+    onSecondaryContainer = LightOnBackground,
+    tertiary = LightBreakAccent,
+    onTertiary = LightOnBackground,
+    background = LightBackground,
+    onBackground = LightOnBackground,
+    surface = LightBackground,
+    onSurface = LightOnBackground,
+    surfaceVariant = LightSurface,
+    onSurfaceVariant = LightOnSurfaceVariant,
+    outline = LightWaiting,
+    scrim = LightScrim
 )
 
 private val DarkColors = darkColorScheme(
-    primary = FocusGreen80,
-    background = FocusNeutral10,
-    surface = FocusNeutral10
+    primary = DarkFocusAccent,
+    onPrimary = DarkBackground,
+    primaryContainer = DarkFocusAccent,
+    onPrimaryContainer = DarkBackground,
+    secondary = DarkBreakAccent,
+    onSecondary = DarkBackground,
+    secondaryContainer = DarkBreakAccent,
+    onSecondaryContainer = DarkBackground,
+    tertiary = DarkBreakAccent,
+    onTertiary = DarkBackground,
+    background = DarkBackground,
+    onBackground = DarkOnBackground,
+    surface = DarkBackground,
+    onSurface = DarkOnBackground,
+    surfaceVariant = DarkSurface,
+    onSurfaceVariant = DarkOnSurfaceVariant,
+    outline = DarkWaiting,
+    scrim = DarkScrim
 )
 
 @Composable
 fun FocusAssistTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
-    }
+    val colorScheme = if (darkTheme) DarkColors else LightColors
 
     MaterialTheme(
         colorScheme = colorScheme,
         typography = FocusAssistTypography,
+        shapes = FocusAssistShapes,
         content = content
     )
 }
