@@ -1,10 +1,12 @@
 package com.ardatuncay.focusassist.ui.focus
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -15,6 +17,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
@@ -71,13 +75,15 @@ fun FocusScreen(viewModel: FocusViewModel) {
                 } else {
                     stringResource(R.string.focus_phase_break_label)
                 }
+                PhaseBadge(phase = currentTimerState.phase, label = phaseLabel)
+                PhaseMascot(phase = currentTimerState.phase)
                 CircularTimerView(state = currentTimerState, phaseLabel = phaseLabel)
                 val stopLabel = if (currentTimerState.phase == TimerPhase.FOCUS) {
                     stringResource(R.string.focus_stop)
                 } else {
                     stringResource(R.string.focus_skip_break)
                 }
-                Button(onClick = { viewModel.stopMonitoring() }) {
+                Button(onClick = { viewModel.stopMonitoring() }, shape = MaterialTheme.shapes.extraLarge) {
                     Text(stopLabel)
                 }
             } else {
@@ -96,9 +102,10 @@ fun FocusScreen(viewModel: FocusViewModel) {
                     text = stringResource(R.string.focus_planned_duration_format, focusDurationMinutes),
                     style = MaterialTheme.typography.bodySmall
                 )
-                Button(onClick = {
-                    viewModel.startMonitoring(selectedTask.ifEmpty { null })
-                }) {
+                Button(
+                    onClick = { viewModel.startMonitoring(selectedTask.ifEmpty { null }) },
+                    shape = MaterialTheme.shapes.extraLarge
+                ) {
                     Text(stringResource(R.string.focus_start))
                 }
             }
@@ -117,6 +124,46 @@ fun FocusScreen(viewModel: FocusViewModel) {
             text = { Text(stringResource(R.string.session_summary_text_format, summary.elapsedMinutes)) }
         )
     }
+}
+
+/**
+ * Faz rozeti: "Odak"/"Mola" pili, amber/periwinkle tint zemin üstünde kontrast metin rengiyle
+ * (design-reference'teki rgba tint + koyu ton metin deseni birebir).
+ */
+@Composable
+private fun PhaseBadge(phase: TimerPhase, label: String) {
+    val (tint, textColor) = if (phase == TimerPhase.FOCUS) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) to MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f) to MaterialTheme.colorScheme.tertiary
+    }
+    Surface(shape = MaterialTheme.shapes.extraLarge, color = tint) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = textColor,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+        )
+    }
+}
+
+/**
+ * Maskot "Kütük" — FocusTimerEngine'in gerçek fazına (TimerPhase) doğrudan bağlı: ODAK'ta dik/uyanık
+ * poz, MOLA'da kıvrılmış/gözleri kapalı poz (bkz. res/drawable/ic_mascot_focus.xml ve
+ * ic_mascot_break.xml — design-reference/claude-design-prompt.md "Maskot ve İllüstrasyon Sistemi").
+ */
+@Composable
+private fun PhaseMascot(phase: TimerPhase) {
+    val mascotRes = if (phase == TimerPhase.FOCUS) {
+        R.drawable.ic_mascot_focus
+    } else {
+        R.drawable.ic_mascot_break
+    }
+    Image(
+        painter = painterResource(mascotRes),
+        contentDescription = null,
+        modifier = Modifier.size(64.dp)
+    )
 }
 
 // menuAnchor() no-arg overload deprecated lehine (MenuAnchorType, enabled) alan overload'a; bu
