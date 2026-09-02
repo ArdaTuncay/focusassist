@@ -84,7 +84,12 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 5. Anahtar yanlış/geçersizse: hata mesajı GÖRÜLMEMELİ, sessizce "Çevrimdışı öneri"ye düşmeli —
    `adb logcat -s FocusAssist/TaskBreakdownRepository:W` ile gerçek nedeni (HTTP 401/429 vb.) gör.
 
-### 6.1 Gerçek Gemini API anahtarıyla doğrulama (bu oturumda test EDİLEMEDİ — sahte HTTP yanıtlarıyla unit test edildi, bkz. `GeminiTaskBreakdownProviderTest`)
+### 6.1 Gerçek Gemini API anahtarıyla doğrulama (manuel — bu oturumda test EDİLEMEDİ, sahte HTTP yanıtlarıyla unit test edildi, bkz. `GeminiTaskBreakdownProviderTest`)
+
+> **Güncelleme (2026-09-02)**: `local.properties`'e gerçek bir `gemini.api.key` girildi. Aşağıdaki
+> manuel adımlara EK olarak, bu anahtara karşı GERÇEK API'yi çağıran otomatik enstrümantasyon
+> testleri de yazıldı — bkz. § 6.2. Bu testler bu oturumda çalıştırılamadı (bağlı cihaz yok), sadece
+> derlendiği doğrulandı; gerçek sonucu almak için § 6.2'deki komutu SEN çalıştırmalısın.
 
 1. https://aistudio.google.com adresinden ücretsiz bir API anahtarı al.
 2. `local.properties`'e `gemini.api.key=AIza...` ekle, `./gradlew installDebug`.
@@ -102,6 +107,58 @@ döngü süresi=...")` ile ne kadar sürdüğünü loglar. Ama gerçek pil yüzd
 7. Claude'a geri dönmek istersen: `data/remote/CloudProviderConfig.kt` → `ACTIVE_CLOUD_PROVIDER`'ı
    `CloudProviderType.CLAUDE` yap, `local.properties`'e `anthropic.api.key` ekle, yeniden derle — bu
    adımların hepsi Claude için de (henüz hiç test edilmemiş olsa da) aynı şekilde geçerli.
+
+### 6.2 Gemini Gerçek API Testleri (instrumented, ⚠️ MALİYETLİ — elle çalıştırılmalı, CI'a EKLEME)
+
+İki enstrümantasyon testi sınıfı, mock/sahte YOK, `local.properties`'teki gerçek `gemini.api.key` ile
+GERÇEK Gemini API'sine karşı çalışır. Her ikisi de `@RealApiTest` ile işaretli (bkz.
+`RealApiTest.kt`) — sıradan bir "tüm testleri çalıştır" komutuyla karışmasınlar diye. **Bu oturumda
+bağlı bir cihaz/emulator olmadığı için sadece YAZILDI ve `assembleDebugAndroidTest` ile DERLENDİĞİ
+doğrulandı — gerçek sonucu almak için aşağıdaki komutları SEN, fiziksel cihazında çalıştırmalısın.**
+
+**⚠️ MALİYET/KOTA UYARISI**: her çalıştırma Gemini ücretsiz katmanından toplam **3 gerçek ağ
+çağrısı** yapar (2 başarılı + 1 kasıtlı geçersiz anahtarla başarısız çağrı). Ücretsiz katmanın günlük/
+dakikalık kotasını tüketebilir — art arda çok sık çalıştırma. **Bu testler `.github/workflows/ci.yml`'e
+EKLENMEMELİ** (zaten eklenmedi, CI hiç `connectedAndroidTest` çalıştırmıyor) — biri ileride
+`connectedAndroidTest`'i CI'a eklerse şu argümanla bu sınıfları hariç tutması gerekir:
+`-Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.ardatuncay.focusassist.RealApiTest`.
+
+**Çalıştırma** (cihaz bağlıyken, `local.properties`'te `gemini.api.key` doluyken):
+
+```bash
+# Sadece Gemini provider'ın gerçek API'ye karşı testleri (3 senaryo: kalite kontrolü, cache, geçersiz anahtar):
+./gradlew connectedDebugAndroidTest --tests "*GeminiTaskBreakdownProviderRealApiTest*"
+
+# Sadece UI-düzeyinde uçtan uca test (Görevler ekranından "Adımlara böl" → "Bulut önerisi" etiketi):
+./gradlew connectedDebugAndroidTest --tests "*TaskBreakdownFlowRealApiUiTest*"
+
+# İkisini birden:
+./gradlew connectedDebugAndroidTest --tests "*RealApiTest*" --tests "*TaskBreakdownFlowRealApiUiTest*"
+```
+
+**Sonuçları nereden okuyacaksın**:
+- Terminal çıktısı: `PASSED`/`FAILED` özet.
+- HTML rapor: `app/build/reports/androidTests/connected/debug/index.html`
+- XML (CI/otomasyon için): `app/build/outputs/androidTest-results/connected/debug/`
+
+**Testler ne yapıyor** (`GeminiTaskBreakdownProviderRealApiTest`, `data/remote/gemini/`):
+- `breakDown_returnsQualityMicroSteps_forRealisticTask`: "mutfağı temizle" görevini gerçek Gemini'ye
+  gönderir, 3-8 adım geldiğini VE her adımın anlamlı uzunlukta (≥10 karakter), boş olmayan bir metin
+  olduğunu doğrular (sadece format değil, gerçek bir kalite kontrolü).
+- `repository_doesNotCallGeminiAgain_forSameTaskOnSecondRequest`: aynı görevi iki kez sorar (ikincisi
+  farklı büyük/küçük harfle), bir sayaç-tutan provider sarmalayıcısıyla ikinci çağrının GERÇEKTEN
+  API'ye gitmediğini (call count = 1) doğrular.
+- `breakDown_withInvalidApiKey_fallsBackSilentlyToLocalProvider`: kasıtlı olarak geçersiz bir anahtar
+  kullanır, hatanın kullanıcıya YANSIMADIĞINI, sonucun sessizce `BreakdownSource.LOCAL` olduğunu
+  doğrular.
+
+**UI testi ne yapıyor** (`TaskBreakdownFlowRealApiUiTest`, `ui/breakdown/`): gerçek
+`FocusAssistApplication`/`FocusAssistNavHost`'u (MainActivity'yi değil, doğrudan) barındırır,
+premium'u `FakeSubscriptionRepository.simulatePurchase` ile simüle eder (bulut çağrısı premium
+gerektirir), Görevler ekranında benzersiz bir görev ekler, "Adımlara böl"e dokunur, ve sonuç
+ekranında **gerçekten** "Bulut önerisi" etiketinin render edildiğini bekleyip doğrular. Test
+sonunda oluşturduğu görevi siler ve premium/onboarding durumunu eski haline getirir — ama yine de
+kendi (gerçek) cihazının Room veritabanına geçici olarak yazıyor, tamamen izole değil.
 
 ## 7. Dikkat Dağınıklığı Ajanı (Faz 3)
 

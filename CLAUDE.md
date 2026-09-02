@@ -119,6 +119,15 @@ KASITLI OLARAK dokunulmadı/istenmedi — amaç, bu bilgiler eklendiğinde tek y
   çıkarmayı gerektiren kötü bir sonuç YOK, 3sn'de kalması kararı bu veriyle doğrulandı. (Pil tüketimi
   hâlâ gerçek anlamda ölçülemedi — cihaz USB'ye bağlıyken şarj olduğu için o kısım açık kaldı.)
 - ClaudeTaskBreakdownProvider gerçek bir API anahtarıyla hiç test edilmedi (bkz. yukarıdaki Faz 2 notu). Gerçek anahtar eklendiğinde istek/yanıt formatının Anthropic Messages API ile uyumlu olduğu doğrulanmalı; ilk denemede hata alınırsa önce `parseSteps` içindeki JSON çıkarma mantığı (Claude'un yanıtı beklenenden farklı bir formatta sarmalaması ihtimaline karşı) kontrol edilmeli. **Bu madde hâlâ geçerli — Claude'a DOKUNULMADI.** 2026-09-02'de ona PARALEL bir `GeminiTaskBreakdownProvider` eklendi ve şu an aktif sağlayıcı Gemini (bkz. aşağıdaki yeni bölüm) — Claude'un kendisi test edilmeden kalmaya devam ediyor, sadece şu an aktif olan sağlayıcı o değil.
+- **Gemini pipeline'ının gerçek dünyada uçtan uca çalıştığı HÂLÂ TAM DOĞRULANMADI** — 2026-09-02'de
+  `local.properties`'e gerçek bir `gemini.api.key` girildi ve bu anahtara karşı GERÇEK API'ye giden
+  (mock YOK) 2 enstrümantasyon test sınıfı yazıldı: `GeminiTaskBreakdownProviderRealApiTest` (kalite
+  kontrolü + cache + geçersiz anahtar fallback'i) ve `TaskBreakdownFlowRealApiUiTest` (Görevler
+  ekranından "Adımlara böl" → "Bulut önerisi" etiketinin UI'da gerçekten göründüğü). **Ama bu
+  oturumda bağlı bir fiziksel cihaz/emulator olmadığı için testler sadece YAZILDI ve
+  `assembleDebugAndroidTest` ile DERLENDİĞİ doğrulandı — gerçek çalıştırma sonucu HİÇ alınmadı.**
+  Bu madde ancak kullanıcı TESTING.md § 6.2'deki komutu kendi cihazında çalıştırıp sonucu
+  gördükten sonra kapatılabilir.
 - FocusViewModel'deki "izleniyor mu" göstergesi gerçek FocusMonitorService durumunu değil, Room'daki
   açık FocusSession satırını (kaydedilmiş bir bayrağı) okuyor. **2026-09-02 fiziksel cihaz testinde
   bunun en tehlikeli somut sonucu bulundu ve DÜZELTİLDİ**: process öldürülüp yeniden açıldığında
@@ -205,3 +214,36 @@ DOKUNULMADI — yeni, PARALEL bir implementasyon eklendi.
   sahte (network'süz) HTTP yanıtlarıyla `breakDown`/`parseSteps` unit test edildi (11 test: başarılı
   parse, markdown/prose sarmalı yanıt, eksik `candidates`/`parts`, boş `steps`, bozuk JSON, HTTP
   401/429). Gerçek anahtar eklendiğinde doğrulanması gereken adım TESTING.md'ye eklendi.
+
+### 2026-09-02 — Gerçek Gemini API'sine karşı enstrümantasyon testleri (otonom oturum)
+Amaç: artık `local.properties`'te gerçek bir `gemini.api.key` olduğu için, mock DEĞİL gerçek API'ye
+karşı çalışan bir test paketi yazmak — cihaza bu oturumda erişim yoktu, testler kullanıcı tarafından
+çalıştırılmak üzere hazırlandı. Detaylar TESTING.md § 6.2'de; burada sadece kararlar özetleniyor.
+- **`GeminiTaskBreakdownProviderRealApiTest`** (`data/remote/gemini/`, androidTest): 3 gerçek API
+  çağrısıyla sınırlı — (a) kalite kontrolü (3-8 adım, her biri ≥10 karakter, boş değil — sadece
+  format değil gerçek bir içerik kontrolü), (b) cache doğrulaması (sayaç-tutan bir
+  `TaskBreakdownProvider` sarmalayıcısıyla ikinci çağrının GERÇEKTEN API'ye gitmediği, "yanıt süresi
+  kısaldı" gibi kırılgan bir zamanlama ölçümü YERİNE kesin bir call-count assertion'ı ile), (c)
+  kasıtlı geçersiz anahtarla sessiz yerel-motora-düşme. Her testte taze bir bellek-içi Room DB
+  kullanılıyor (cihazın gerçek/kalıcı verisini KİRLETMEMEK için).
+- **`TaskBreakdownFlowRealApiUiTest`** (`ui/breakdown/`, androidTest, Compose UI test): gerçek
+  `MainActivity` yerine `createComposeRule()` ile doğrudan `FocusAssistNavHost`'u (gerçek
+  `FocusAssistApplication` singleton'ıyla, dolayısıyla gerçek `GeminiTaskBreakdownProvider`'la)
+  barındırıyor — MainActivity'nin izin isteği gibi UI-dışı yan etkilerini devreye sokmadan. Bulut
+  çağrısı premium gerektirdiği için (Faz 5 gating) `FakeSubscriptionRepository.simulatePurchase`
+  ile premium simüle ediliyor (gerçek RevenueCat yoksa `assumeTrue` ile testi atlıyor, fail etmiyor).
+  Test sonunda oluşturduğu görevi siler, premium/onboarding durumunu eski haline getirir.
+- **`TaskListScreen`'e 3 `Modifier.testTag(...)` eklendi** (FAB, görev ekleme metin alanı, ve
+  `task.id`'ye göre benzersiz breakdown ikon düğmesi) — sıfır davranış değişikliği, sadece testlerin
+  cihazda BİRDEN FAZLA görev varken (ör. önceki test çalıştırmalarından kalanlar) doğru satırı
+  güvenilir şekilde hedefleyebilmesi için. `task.id` bazlı tag seçildi (başlık bazlı DEĞİL) çünkü id
+  Room tarafından garanti benzersiz.
+- **`@RealApiTest` marker annotation eklendi** (`RealApiTest.kt`) — bu iki sınıfı işaretliyor, ileride
+  biri `connectedAndroidTest`'i CI'a eklerse `notAnnotation` argümanıyla hariç tutulabilsinler diye.
+  Bugün CI'da `connectedAndroidTest` hiç çalışmadığı için (bkz. `.github/workflows/ci.yml`) acil bir
+  maliyet riski yok, bu sadece ileriye dönük bir koruma.
+- **Bu oturumda GERÇEK bir sonuç ALINAMADI** — sadece `./gradlew assembleDebugAndroidTest` ile
+  DERLENDİĞİ doğrulandı (bağlı cihaz/emulator yok, önceki fazlardaki `TaskDaoTest`/
+  `BreakOverWorkerSchedulerTest` ile aynı durum). Yukarıdaki "Bekleyen Kararlar"a yeni bir madde
+  eklendi — kullanıcı TESTING.md § 6.2'deki komutu çalıştırıp gerçek sonucu görene kadar Gemini
+  pipeline'ının uçtan uca çalıştığı iddiası doğrulanmamış sayılmalı.
