@@ -29,6 +29,7 @@ import com.ardatuncay.focusassist.R
 import com.ardatuncay.focusassist.domain.billing.SubscriptionStatus
 import com.ardatuncay.focusassist.domain.billing.SubscriptionTier
 import com.ardatuncay.focusassist.domain.intervention.InterventionTone
+import com.ardatuncay.focusassist.domain.theme.ThemePreference
 import java.text.DateFormat
 import java.util.Date
 
@@ -51,6 +52,7 @@ fun SettingsScreen(
     val prefs by viewModel.preferences.collectAsState()
     val subscriptionStatus by viewModel.subscriptionStatus.collectAsState()
     val selectedTone = InterventionTone.fromStorageValue(prefs.interventionTone)
+    val selectedTheme = ThemePreference.fromStorageValue(prefs.themePreference)
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_screen_title)) }) }
@@ -119,6 +121,19 @@ fun SettingsScreen(
                         valueRange = 1f..30f,
                         onValueChange = { viewModel.setBreakDurationMinutes(it) }
                     )
+                }
+            }
+
+            Column {
+                SectionLabel(stringResource(R.string.settings_appearance_title))
+                SettingsGroup {
+                    ThemePreference.entries.forEach { theme ->
+                        ThemeRow(
+                            theme = theme,
+                            selected = theme == selectedTheme,
+                            onSelect = { viewModel.setThemePreference(theme) }
+                        )
+                    }
                 }
             }
 
@@ -191,6 +206,20 @@ private fun ToneRow(tone: InterventionTone, selected: Boolean, onSelect: () -> U
     ) {
         RadioButton(selected = selected, onClick = onSelect)
         Text(tone.displayLabel, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
+    }
+}
+
+@Composable
+private fun ThemeRow(theme: ThemePreference, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.Start
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        Text(theme.displayLabel, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
     }
 }
 

@@ -7,6 +7,7 @@ import com.ardatuncay.focusassist.data.repository.UserPreferencesRepository
 import com.ardatuncay.focusassist.domain.billing.SubscriptionRepository
 import com.ardatuncay.focusassist.domain.billing.SubscriptionStatus
 import com.ardatuncay.focusassist.domain.intervention.InterventionTone
+import com.ardatuncay.focusassist.domain.theme.ThemePreference
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -43,5 +44,9 @@ class SettingsViewModel(
 
     fun setBreakDurationMinutes(minutes: Int) {
         viewModelScope.launch { repository.update { it.copy(breakDurationMinutes = minutes) } }
+    }
+
+    fun setThemePreference(preference: ThemePreference) {
+        viewModelScope.launch { repository.update { it.copy(themePreference = preference.name) } }
     }
 }

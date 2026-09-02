@@ -28,7 +28,10 @@ data class UserPreferencesEntity(
     val interventionCooldownMinutes: Int = 5,
     // Faz 5: ilk açılış onboarding akışının gösterilip gösterilmediği. false ise MainActivity
     // onboarding'i açar; onboarding sonunda (veya "Atla" ile) true'ya çevrilir.
-    val hasCompletedOnboarding: Boolean = false
+    val hasCompletedOnboarding: Boolean = false,
+    // ThemePreference.name olarak saklanıyor (bkz. domain/theme/ThemePreference.kt). Varsayılan
+    // SYSTEM: mevcut isSystemInDarkTheme() davranışını değiştirmeden korumak için.
+    val themePreference: String = "SYSTEM"
 ) {
     companion object {
         const val SINGLETON_ID = 0

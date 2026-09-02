@@ -11,9 +11,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.ardatuncay.focusassist.domain.theme.ThemePreference
 import com.ardatuncay.focusassist.ui.navigation.FocusAssistNavHost
 import com.ardatuncay.focusassist.ui.theme.FocusAssistTheme
 
@@ -36,11 +39,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         openFocusRequested.value = intent?.getBooleanExtra(EXTRA_OPEN_FOCUS, false) == true
         requestNotificationPermissionIfNeeded()
+        val app = application as FocusAssistApplication
         setContent {
-            FocusAssistTheme {
+            // Ayarlar > Görünüm tercihi (bkz. SettingsViewModel.setThemePreference) Room'dan
+            // canlı okunuyor — kullanıcı seçimi değiştirdiği anda burada recomposition tetiklenip
+            // FocusAssistTheme yeniden çağrılıyor, uygulamayı yeniden başlatmaya gerek kalmıyor.
+            val prefs by app.userPreferencesRepository.observe().collectAsState(initial = null)
+            val themePreference = ThemePreference.fromStorageValue(prefs?.themePreference)
+            FocusAssistTheme(themePreference = themePreference) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     FocusAssistNavHost(
-                        app = application as FocusAssistApplication,
+                        app = app,
                         openFocusRequested = openFocusRequested
                     )
                 }

@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import com.ardatuncay.focusassist.domain.theme.ThemePreference
+import com.ardatuncay.focusassist.domain.theme.resolveDarkTheme
 
 /**
  * design-reference/'teki Claude Design çıktısından (FocusAssist Screens.dc.html) çıkarılan
@@ -72,11 +74,19 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHighest = DarkSurfaceContainer
 )
 
+/**
+ * GÖREV 1 (Ayarlar > Görünüm): `themePreference` SYSTEM ise mevcut `isSystemInDarkTheme()`
+ * davranışı korunuyor; LIGHT/DARK ise sistem temasını görmezden gelip zorluyor. Room'daki
+ * tercih değiştiğinde (bkz. SettingsViewModel.setThemePreference) bu composable'ı çağıran
+ * MainActivity'deki state de değişip anında recomposition tetikliyor — uygulamayı yeniden
+ * başlatmaya gerek yok.
+ */
 @Composable
 fun FocusAssistTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themePreference: ThemePreference = ThemePreference.SYSTEM,
     content: @Composable () -> Unit
 ) {
+    val darkTheme = resolveDarkTheme(themePreference, systemInDarkTheme = isSystemInDarkTheme())
     val colorScheme = if (darkTheme) DarkColors else LightColors
 
     MaterialTheme(
