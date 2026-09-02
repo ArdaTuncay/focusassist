@@ -168,6 +168,12 @@ dependencies {
     // çalışma zamanında gerçek bir implementasyon devreye giriyor.
     testImplementation(libs.json.org)
     androidTestImplementation(platform(libs.androidx.compose.bom))
+    // Daha önce sadece espresso-core üzerinden TRANSITİF olarak geliyordu (1.7.0) — "Failed to
+    // instantiate test runner class androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner"
+    // hatasının standart/önerilen düzeltmesi olarak (bkz. CLAUDE.md) artık AÇIKÇA da bildiriliyor,
+    // implicit transitive çözümlemeye bağımlı kalınmasın diye. Sürüm zaten öncesinde de 1.7.0'a
+    // çözümleniyordu — yeni bir versiyon eklemedi, sadece netleştirdi.
+    androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
