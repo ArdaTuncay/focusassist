@@ -113,32 +113,56 @@ KASITLI OLARAK dokunulmadı/istenmedi — amaç, bu bilgiler eklendiğinde tek y
 - **CLAUDE.md "Bekleyen Kararlar" bölümündeki dört maddeye DOKUNULMADI** — kullanıcı talimatı gereği, bu görevle ilgileri yoktu. Hepsi launch-checklist.md § 2-3'te referans veriliyor ama içerikleri değiştirilmedi.
 
 ## Bekleyen Kararlar / Test Aşamasında Gözden Geçirilecekler
-- FocusMonitorService'teki UsageStatsManager polling aralığı şu an 3 saniye. **2026-09-02 fiziksel
-  cihaz testinde DOĞRULANDI**: 3 farklı uygulamada ölçülen gerçek gecikme 885-2684ms (ortalama
+Sadece gerçekten açık olan maddeler — çözülmüş/doğrulanmış olanlar için bkz. aşağıdaki "Çözülmüş /
+Doğrulanmış Kararlar" bölümü.
+
+- **RevenueCatSubscriptionRepository gerçek bir RevenueCat anahtarı/ürünüyle hiç test edilmedi**
+  (bkz. Faz 5 notu) — **HÂLÂ EN RİSKLİ KALAN MADDE.** Play Console hesabı ($25 tek seferlik ücret)
+  henüz açılmadı. Implementasyon AAR'ı `javap` ile decompile edip API yüzeyini inceleyerek yazıldı
+  (resmi dokümantasyondan değil, bu proje eğitim kesim tarihinin ötesinde olduğu için) — bu yüzden
+  gerçek anahtar/ürünlerle test edilene kadar özellikle dikkatli gözden geçirilmeli. Gerçek anahtar
+  ve Play Console ürünleri eklendiğinde satın alma, geri yükleme ve entitlement senkronizasyonunun
+  uçtan uca çalıştığı doğrulanmalı.
+- **Pil tüketimi hâlâ güvenilir şekilde ölçülmedi.** 2026-09-02'deki fiziksel cihaz turunda denendi
+  ama cihaz adb için USB'ye bağlı kalmak zorunda olduğundan (şarj oluyordu — pil yüzdesi 10dk'da
+  %96→%97 çıktı) sonuç geçersizdi. Gerçek bir ölçüm ya kablosuz (TCP/IP) adb ile ya da kullanıcının
+  kabloyu çıkararak yapacağı manuel 1 saatlik testle (TESTING.md § 4) mümkün — hâlâ AÇIK.
+- **ClaudeTaskBreakdownProvider gerçek bir API anahtarıyla hiç test edilmedi** (bkz. Faz 2 notu) —
+  **düşük öncelikli kalan madde.** Gemini paralel sağlayıcısı (`ACTIVE_CLOUD_PROVIDER = GEMINI`)
+  ücretsiz ve gerçek cihazda 8/8 testle doğrulanmış durumda olduğu sürece bu acil değil — ama
+  Claude'un kendisi (kod hiç değişmedi, sadece şu an aktif olan sağlayıcı o değil) hâlâ hiç
+  çalıştırılmadı. Gerçek anahtar eklendiğinde istek/yanıt formatının Anthropic Messages API ile
+  uyumlu olduğu doğrulanmalı; ilk denemede hata alınırsa önce `parseSteps` içindeki JSON çıkarma
+  mantığını kontrol et.
+
+## Çözülmüş / Doğrulanmış Kararlar
+Bu maddeler daha önce "Bekleyen Kararlar"daydı, 2026-09-02'deki fiziksel cihaz test turunda gerçek
+kanıtla doğrulandı/çözüldü — detaylı süreç için ilgili tarihli "Yeni Kararlar" bölümlerine bakın.
+
+- **Polling aralığı (3sn)** — FocusMonitorService'teki UsageStatsManager polling aralığı sabit 3sn.
+  **Kanıt**: fiziksel cihazda 3 farklı uygulamada ölçülen gerçek gecikme 885-2684ms (ortalama
   ~1545ms), hepsi beklenen aralıkta — bkz. TESTING.md "Otomatik Test Sonuçları" GÖREV 2. 8-10sn'ye
-  çıkarmayı gerektiren kötü bir sonuç YOK, 3sn'de kalması kararı bu veriyle doğrulandı. (Pil tüketimi
-  hâlâ gerçek anlamda ölçülemedi — cihaz USB'ye bağlıyken şarj olduğu için o kısım açık kaldı.)
-- ClaudeTaskBreakdownProvider gerçek bir API anahtarıyla hiç test edilmedi (bkz. yukarıdaki Faz 2 notu). Gerçek anahtar eklendiğinde istek/yanıt formatının Anthropic Messages API ile uyumlu olduğu doğrulanmalı; ilk denemede hata alınırsa önce `parseSteps` içindeki JSON çıkarma mantığı (Claude'un yanıtı beklenenden farklı bir formatta sarmalaması ihtimaline karşı) kontrol edilmeli. **Bu madde hâlâ geçerli — Claude'a DOKUNULMADI.** 2026-09-02'de ona PARALEL bir `GeminiTaskBreakdownProvider` eklendi ve şu an aktif sağlayıcı Gemini (bkz. aşağıdaki yeni bölüm) — Claude'un kendisi test edilmeden kalmaya devam ediyor, sadece şu an aktif olan sağlayıcı o değil.
-- **Gemini pipeline'ının gerçek dünyada uçtan uca çalıştığı HÂLÂ TAM DOĞRULANMADI** — 2026-09-02'de
-  `local.properties`'e gerçek bir `gemini.api.key` girildi ve bu anahtara karşı GERÇEK API'ye giden
-  (mock YOK) 2 enstrümantasyon test sınıfı yazıldı: `GeminiTaskBreakdownProviderRealApiTest` (kalite
-  kontrolü + cache + geçersiz anahtar fallback'i) ve `TaskBreakdownFlowRealApiUiTest` (Görevler
-  ekranından "Adımlara böl" → "Bulut önerisi" etiketinin UI'da gerçekten göründüğü). **Ama bu
-  oturumda bağlı bir fiziksel cihaz/emulator olmadığı için testler sadece YAZILDI ve
-  `assembleDebugAndroidTest` ile DERLENDİĞİ doğrulandı — gerçek çalıştırma sonucu HİÇ alınmadı.**
-  Bu madde ancak kullanıcı TESTING.md § 6.2'deki komutu kendi cihazında çalıştırıp sonucu
-  gördükten sonra kapatılabilir.
-- FocusViewModel'deki "izleniyor mu" göstergesi gerçek FocusMonitorService durumunu değil, Room'daki
-  açık FocusSession satırını (kaydedilmiş bir bayrağı) okuyor. **2026-09-02 fiziksel cihaz testinde
-  bunun en tehlikeli somut sonucu bulundu ve DÜZELTİLDİ**: process öldürülüp yeniden açıldığında
-  (restore akışı) FOCUS fazında `FocusMonitorService` hiç yeniden başlatılmıyordu — UI "izleniyor"
-  gösterirken gerçek izleme sessizce durmuş oluyordu (bkz. TESTING.md "3 gerçek hata" #3,
-  `FocusViewModel.restoreTimerIfNeeded()`). Mimari not hâlâ teknik olarak geçerli (isMonitoring canlı
-  servis durumunu DEĞİL, kayıtlı bir bayrağı okumaya devam ediyor) ama process-restart senaryosu artık
-  doğru. "Servis tek başına ölür, Activity/process hayatta kalır" gibi daha dar bir senaryo adb ile
-  (root olmadan, `am stopservice`/`am kill` ikisi de başarısız oldu) test edilemedi — bkz. TESTING.md
-  GÖREV 4.
-- RevenueCatSubscriptionRepository gerçek bir RevenueCat anahtarı/ürünüyle hiç test edilmedi (bkz. yukarıdaki Faz 5 notu). Gerçek anahtar ve Play Console ürünleri eklendiğinde satın alma, geri yükleme ve entitlement senkronizasyonunun uçtan uca çalıştığı doğrulanmalı.
+  çıkarmayı gerektiren kötü bir sonuç yok, değişiklik gerekmedi. **[2026-09-02]**
+- **Bulut AI görev parçalama (Gemini pipeline)** — `GeminiTaskBreakdownProviderRealApiTest` +
+  `TaskBreakdownFlowRealApiUiTest`. **Kanıt**: gerçek cihazda gerçek Gemini API'sine karşı **8/8 test
+  başarılı (BUILD SUCCESSFUL)**. Kalite kontrolü, cache davranışı, hatalı-anahtar fallback'i, ve
+  UI'daki "Bulut önerisi" etiketi hepsi doğrulandı. **[2026-09-02]** **ÖNEMLİ NOT**: bu,
+  `ACTIVE_CLOUD_PROVIDER` şu an `GEMINI`'ye ayarlı olduğu için Gemini'yi doğruluyor —
+  `ClaudeTaskBreakdownProvider`'ın kendisi hâlâ gerçek bir Anthropic API anahtarıyla hiç test
+  edilmedi (bkz. yukarıdaki düşük öncelikli "Bekleyen Karar").
+- **isMonitoring göstergesi (process-restart senaryosu)** — FocusViewModel'deki "izleniyor mu"
+  göstergesi gerçek FocusMonitorService durumunu değil, Room'daki açık FocusSession satırını
+  okuyordu; process öldürülüp yeniden açıldığında (restore akışı) FOCUS fazında
+  `FocusMonitorService` hiç yeniden başlatılmıyordu. **Kanıt**: bug bulunup
+  `FocusViewModel.restoreTimerIfNeeded()`'da düzeltildi, `dumpsys activity services` ile
+  doğrulandı. **[2026-09-02]** Mimari not hâlâ teknik olarak geçerli (isMonitoring canlı servis
+  durumunu değil, kayıtlı bir bayrağı okumaya devam ediyor) ama en tehlikeli somut sonucu (process
+  ölümünden sonra sessizce duran izleme) giderildi. ("Servis tek başına ölür, Activity/process
+  hayatta kalır" gibi daha dar bir senaryo adb ile — root olmadan — test edilemedi, bkz. TESTING.md
+  GÖREV 4 — ama bu, kalan bir risk olarak kabul edilebilir küçüklükte.)
+- **Mola bildirimi güvenilirliği** — WorkManager tabanlı "Mola bitti" bildirimi. **Kanıt**: gerçek
+  bir süreç ölümüyle (`kill -9`, `force-stop` DEĞİL) test edildi, bildirim doğru geldi (guilt-free
+  metinle). **[2026-09-02]**
 
 ### 2026-09-02 — Fiziksel cihaz otomatik test oturumu (otonom oturum)
 Amaç: 5 bekleyen riskten 4'ünü (RevenueCat hariç) adb ile fiziksel cihazda mümkün olduğunca otomatik

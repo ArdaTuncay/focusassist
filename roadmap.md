@@ -50,19 +50,19 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 ## 4. Faz Faz Yol Haritası
 
 ### Faz 0 — Teknik Doğrulama Spike'ı (2-3 gün) — **YENİ, kritik incelemeden eklendi**
-- [x] UsageStatsManager + foreground service kombinasyonunu minimal bir prototipte test et: gerçekten "TikTok açıldı → 5 saniye içinde bildirim" senaryosu çalışıyor mu? — **Kod tarafında evet** (3sn polling, gecikme loglanıyor); gerçek cihazda doğrulama kullanıcıdan bekleniyor (bkz. TESTING.md).
-- [ ] Pil tüketimi ölçümü (1 saatlik aktif kullanımda %kaç) — kod ölçüme hazır (Log.v ile döngü süresi loglanıyor), **gerçek ölçüm kullanıcı tarafından fiziksel cihazda yapılmalı** (bkz. TESTING.md § 4).
+- [x] UsageStatsManager + foreground service kombinasyonunu minimal bir prototipte test et: gerçekten "TikTok açıldı → 5 saniye içinde bildirim" senaryosu çalışıyor mu? — **ÇÖZÜLDÜ, gerçek cihazda DOĞRULANDI (2026-09-02)**: 3 farklı uygulamada ölçülen gerçek gecikme 885-2684ms (ortalama ~1545ms), hepsi beklenen aralıkta. 3sn polling'de kalma kararı bu veriyle doğrulandı, değişiklik gerekmedi (bkz. CLAUDE.md "Çözülmüş / Doğrulanmış Kararlar", TESTING.md "Otomatik Test Sonuçları" GÖREV 2).
+- [ ] Pil tüketimi ölçümü (1 saatlik aktif kullanımda %kaç) — kod ölçüme hazır (Log.v ile döngü süresi loglanıyor). **2026-09-02'de denendi ama SONUÇ GEÇERSİZDİ**: cihaz adb için USB'ye bağlı kalmak zorunda olduğundan şarj oluyordu (pil yüzdesi 10dk'da %96→%97 çıktı). **HÂLÂ AÇIK** — gerçek ölçüm kablosuz (TCP/IP) adb ile veya kullanıcının kabloyu çıkararak yapacağı manuel 1 saatlik testle mümkün (bkz. TESTING.md § 4, CLAUDE.md "Bekleyen Kararlar").
 - [ ] Bu spike başarısız olursa: müdahale sıklığını gevşet (WorkManager 15 dk aralık) ve bunu ürün vaadine yansıt — "anında" değil "düzenli aralıklarla" mesajlaşması — *pil ölçümü sonucuna göre karar verilecek, henüz gerekmedi.*
 
 ### Faz 1 — Mimari ve İskelet (Hafta 1-2)
 - [x] Proje kurulumu, CI/CD (GitHub Actions) — `.github/workflows/ci.yml` eklendi, henüz bir GitHub remote'a push edilmediği için CI bu oturumda gerçek çalıştırılmadı.
 - [x] Room veritabanı şeması (görevler, oturumlar, kullanıcı tercihleri) — `TaskEntity`, `FocusSessionEntity`, `UserPreferencesEntity`.
-- [x] RevenueCat + Play Billing entegrasyonu (erken kurulum) — SDK eklendi, gerçek API anahtarı TODO (bkz. README).
+- [x] RevenueCat + Play Billing entegrasyonu (erken kurulum) — SDK eklendi, gerçek API anahtarı TODO (bkz. README). **HÂLÂ EN RİSKLİ BEKLEYEN MADDE (2026-09-02 itibarıyla)**: Play Console hesabı ($25) henüz açılmadı, implementasyon `javap` ile decompile edilerek yazıldığı için gerçek anahtar/ürünlerle hiç test edilmedi — bkz. CLAUDE.md "Bekleyen Kararlar".
 - [x] Temel görev listesi + CRUD UI (Compose) — ekleme/listeleme/tamamlama/silme çalışıyor.
 - [x] Privacy policy taslağı (geliştirme başında, lansmanda değil) — `docs/privacy-policy-draft.md`.
 
 ### Faz 2 — AI Görev Parçalama (Hafta 2-3)
-- [x] LLM API entegrasyonu (görev → mikro adımlar) — `TaskBreakdownProvider` arayüzü + `ClaudeTaskBreakdownProvider` (Anthropic Messages API, Haiku modeli). Gerçek API anahtarı olmadığı için uçtan uca test EDİLEMEDİ, bkz. CLAUDE.md.
+- [x] LLM API entegrasyonu (görev → mikro adımlar) — `TaskBreakdownProvider` arayüzü + `ClaudeTaskBreakdownProvider` (Anthropic Messages API, Haiku modeli). Gerçek API anahtarı olmadığı için uçtan uca test EDİLEMEDİ, bkz. CLAUDE.md. **GÜNCELLEME (2026-09-02) — ÇÖZÜLDÜ (paralel sağlayıcı üzerinden)**: `TaskBreakdownProvider` soyutlamasına PARALEL bir `GeminiTaskBreakdownProvider` eklendi (ücretsiz/kartsız doğrulama amaçlı, `ACTIVE_CLOUD_PROVIDER = GEMINI`), gerçek cihazda gerçek Gemini API'sine karşı **8/8 test başarılı (BUILD SUCCESSFUL)** — bulut→JSON parse→cache→UI→fallback akışının TAMAMI doğrulandı. `ClaudeTaskBreakdownProvider`'ın kendisi (kod değişmedi) hâlâ gerçek bir Anthropic anahtarıyla test edilmedi — düşük öncelikli kalan madde, bkz. CLAUDE.md "Bekleyen Kararlar".
 - [x] Yerel kural motoru: yaygın görev kalıpları için offline şablon fallback (ör. "temizlik", "e-posta", "arama yapma") — `LocalRuleBreakdownProvider`, 6 kategori (temizlik, e-posta, arama, alışveriş, evrak, genel varsayılan), unit test ile doğrulandı.
 - [x] Sonuç önbellekleme (aynı görev tekrar sorulduğunda API çağrısı yapma) — Room `task_breakdown_cache` tablosu, normalize edilmiş görev metni anahtar. Unit test ile doğrulandı (aynı görev iki kez sorulduğunda sağlayıcı sadece bir kez çağrılıyor).
 
@@ -98,7 +98,7 @@ Kapsam kaymasını önlemek için v1'de KESİNLİKLE yapılmayacaklar:
 | # | Risk | Olasılık | Etki | Azaltma |
 |---|---|---|---|---|
 | 1 | AccessibilityService kullanımı Play Store'da askıya alınmaya yol açar | Yüksek (eğer kullanılırsa) | Kritik | **UsageStatsManager kullan, AccessibilityService kullanma** (plana işlendi) |
-| 2 | Gerçek zamanlı izleme, Android arka plan kısıtları nedeniyle teknik olarak vaat edildiği gibi çalışmaz | Orta | Yüksek | Faz 0 spike ile erken doğrula; foreground service + şeffaf bildirim ile kullanıcı beklentisini yönet |
+| 2 | Gerçek zamanlı izleme, Android arka plan kısıtları nedeniyle teknik olarak vaat edildiği gibi çalışmaz | Orta | Yüksek | Faz 0 spike ile erken doğrula; foreground service + şeffaf bildirim ile kullanıcı beklentisini yönet. **ÇÖZÜLDÜ (2026-09-02, fiziksel cihaz)**: gecikme 885-2684ms ölçüldü (3sn polling yeterli), mola bildirimi gerçek süreç ölümünde (`kill -9`) doğru geldi, process-restart sonrası izlemenin sessizce durması bug'ı bulunup düzeltildi — bkz. CLAUDE.md "Çözülmüş / Doğrulanmış Kararlar". |
 | 3 | Zaman çizelgesi kayar (solo geliştirici, iş+proje dengesi) | Orta | Orta | 8 haftalık gerçekçi tahmin kullan, "birkaç hafta" değil; Faz 0-2'yi MVP çekirdeği kabul et, Faz 3+ esnetilebilir |
 | 4 | Trial-to-paid dönüşümü düşük kalır (<%3) | Orta | Yüksek | Onboarding'de "aha momenti"ni hızlandır; research-report.md'deki %15+ hedefine göre A/B test et |
 | 5 | ADHD'ye özel pazarlama dili yanlışlıkla tıbbi iddia sayılır (Play Store/Apple politika ihlali) | Düşük-Orta | Yüksek | Listing metnini "wellness/productivity" çerçevesinde tut, tedavi/iyileştirme kelimelerinden kaçın |
