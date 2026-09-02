@@ -39,6 +39,14 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = LightOnSurfaceVariant,
     outline = LightWaiting,
     scrim = LightScrim,
+    // GÖREV 2 denetimi (bkz. CLAUDE.md tablo): `error` PaywallScreen'de gerçekten kullanılıyordu
+    // ama tanımsızdı — M3'ün varsayılan alarm kırmızısına düşüyordu (design-reference brief'inin
+    // "kırmızı/turuncu-alarm hiçbir yerde kullanılmasın" kuralını ihlal). Marka paletine uyan kil
+    // tonuna sabitlendi.
+    error = LightError,
+    onError = LightOnError,
+    errorContainer = LightErrorContainer,
+    onErrorContainer = LightOnErrorContainer,
     // NavigationBar'ın containerColor'ı dahil, "surfaceContainer ailesi" hiçbir yerde belirtilmezse
     // M3'ün varsayılan mor "Baseline" paletine düşüyordu — hepsi nötr kart tonuna sabitlendi.
     surfaceContainer = LightSurfaceContainer,
@@ -67,6 +75,10 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = DarkWaiting,
     scrim = DarkScrim,
+    error = DarkError,
+    onError = DarkOnError,
+    errorContainer = DarkErrorContainer,
+    onErrorContainer = DarkOnErrorContainer,
     surfaceContainer = DarkSurfaceContainer,
     surfaceContainerLow = DarkSurfaceContainer,
     surfaceContainerHigh = DarkSurfaceContainer,

@@ -35,6 +35,19 @@ val LightSecondaryContainer = Color(0xFFCED2DD)
 // Bu sabitler o sızıntıyı kapatmak için: hepsi LightSurface'e (kart tonu) sabitlendi.
 val LightSurfaceContainer = LightSurface
 
+// GÖREV 2 (ColorScheme rol denetimi, bkz. CLAUDE.md): `error` rolü PaywallScreen'deki satın alma
+// hatası metninde GERÇEKTEN kullanılıyor ama Theme.kt'de hiç tanımlanmamıştı — M3'ün varsayılan
+// PARLAK KIRMIZISINA düşüyordu. design-reference/claude-design-prompt.md madde 99: "Kırmızı/turuncu-
+// alarm rengi — hiçbir yerde 'hata/başarısızlık/kaçırıldı' anlamında kullanılmasın" kuralını AÇIKÇA
+// ihlal ediyordu. Alarm kırmızısı/turuncusu yerine markanın sıcak-ama-solgun paletine uyan, LightWaiting
+// ile aynı ruhta (nötr, suçlamayan) ama biraz daha belirgin bir kil/toprak tonu seçildi — parlak
+// kırmızı DEĞİL, "dikkat gerektiren gerçek bir olay var" (satın alma başarısız oldu) ile "kullanıcı
+// suçlanıyor" (kaçırılan görev) arasındaki farkı koruyor.
+val LightError = Color(0xFFA6584A) // solgun kil/toprak tonu — alarm kırmızısı/turuncusu DEĞİL
+val LightOnError = Color(0xFFFAFAF7) // LightBackground ile aynı (onPrimary deseniyle tutarlı)
+val LightErrorContainer = Color(0xFFF3E1DC) // LightError'ın ~%14 zemin üstü blend'i, solid
+val LightOnErrorContainer = Color(0xFF6F362B) // container üstünde okunabilir koyu kil tonu
+
 // ---- Koyu tema ----
 val DarkBackground = Color(0xFF211E1A) // zemin (sıcak kömür, saf siyah DEĞİL)
 val DarkSurface = Color(0xFF2A2622) // kart/yüzey
@@ -47,6 +60,12 @@ val DarkToggleTrackOff = Color(0xFF3A352F)
 val DarkScrim = Color(0x80000000) // görev tamamlama modalinin arkaplan karartması (50% siyah)
 val DarkSecondaryContainer = Color(0xFF4F515B) // yumuşatılmış periwinkle (DarkBreakAccent'in ~%35 blend'i)
 val DarkSurfaceContainer = DarkSurface
+
+// Aynı kil/toprak tonu ailesi, koyu zeminde parlatılmış — bkz. yukarıdaki LightError notu.
+val DarkError = Color(0xFFD98F7E)
+val DarkOnError = Color(0xFF211E1A) // DarkBackground ile aynı (onPrimary deseniyle tutarlı)
+val DarkErrorContainer = Color(0xFF4A322C)
+val DarkOnErrorContainer = Color(0xFFF0D3C9)
 
 // ---- Maskot "Kütük" — kutlama anındaki anten parıltısı (tema başına farklı ton) ----
 val MascotCelebrationGlowLight = Color(0xFFF0CC85)

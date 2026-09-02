@@ -407,3 +407,70 @@ TAHMİN EDİLMEDİ — HTML'deki gerçek hex/px/rgba değerleri birebir okunup k
   `testDebugUnitTest`/`lintDebug`/`assembleDebug`/`assembleDebugAndroidTest`/`assembleRelease`
   temiz derlendi. Font render kalitesi, mascot vector path'lerinin piksel-doğruluğu, gradient/
   confetti konumlandırması kullanıcı tarafından cihazda görsel olarak kontrol edilmeli.
+
+### 2026-09-03 — Görünüm (Açık/Koyu) tema seçici + tam ColorScheme rol denetimi (otonom oturum)
+
+**GÖREV 1 — Görünüm seçici**: design-reference mockup'ında var olan ama hiç implement edilmemiş bir
+özellik gerçekten inşa edildi. `UserPreferencesEntity.themePreference` (String, Room v6→7) üç durumu
+(`SYSTEM`/`LIGHT`/`DARK`, bkz. `domain/theme/ThemePreference.kt`) InterventionTone ile aynı deseni
+kullanıyor. Karar mantığı (`resolveDarkTheme(preference, systemDark)`) Compose'a bağımlı olmayan saf
+bir fonksiyona ayrıştırıldı ki `isSystemInDarkTheme()` çağrısına dokunmadan unit test edilebilsin
+(`ThemePreferenceTest`, 5 test). `FocusAssistTheme`'in imzası `darkTheme: Boolean` yerine
+`themePreference: ThemePreference` alacak şekilde değişti; `MainActivity` Room'daki tercihi
+`collectAsState` ile canlı okuyup geçiyor — kullanıcı Ayarlar'da seçimi değiştirdiği anda
+recomposition tetikleniyor, **uygulamayı yeniden başlatmaya gerek yok**. Ayarlar ekranına mevcut
+Ton/Cooldown bölümleriyle AYNI RadioButton+SettingsGroup deseninde bir "Görünüm" bölümü eklendi
+(mockup'ta sadece Açık/Koyu vardı, kullanıcı talimatı gereği üçüncü SYSTEM seçeneği de eklendi).
+
+**Cihazda GERÇEKTEN test edildi** (tahmin değil): `adb install -r` ile kurulum, Ayarlar > Görünüm'de
+sırasıyla Sistem/Açık/Koyu seçildi, her birinde uygulamanın (NavigationBar, arkaplan, metin
+renkleri) anında değiştiği doğrulandı; ardından "Koyu" seçiliyken `adb shell am force-stop` +
+yeniden açma ile tercihin Room'da kalıcı olduğu (uygulama koyu açıldı) doğrulandı. Ekran görüntüleri
+`TESTING.md`'ye eklendi: Ayarlar > Görünüm bölümü + Açık temada Görevlerim ekranı.
+
+**GÖREV 2 — Tüm M3 ColorScheme rollerinin denetimi**: `androidx.compose.material3:material3-android
+1.3.1` (bu projenin kullandığı compose BOM 2025.01.01'in getirdiği sürüm) `ColorScheme.class`
+`javap -p` ile decompile edilerek TAM, kesin rol listesi çıkarıldı (36 rol — tahmin edilmedi, gerçek
+constructor imzasından okundu). Aşağıdaki tablo `Theme.kt`'de açıkça tanımlı olanları ve M3 Baseline
+varsayılanına düşenleri gösteriyor:
+
+| Rol | Theme.kt'de tanımlı mı? | Not |
+|---|---|---|
+| primary / onPrimary / primaryContainer / onPrimaryContainer | ✅ | Odak amber |
+| secondary / onSecondary / secondaryContainer / onSecondaryContainer | ✅ | Mola periwinkle (container yumuşatılmış, bkz. 2026-09-03 önceki NavigationBar notu) |
+| tertiary / onTertiary | ✅ | Mola periwinkle (secondary ile aynı, CircularTimerView burayı kullanıyor) |
+| background / onBackground | ✅ | Sayfa zemini |
+| surface / onSurface | ✅ | `background` ile aynı (bilinçli, ayrı bir "kart zemini" kavramı `surfaceVariant`'ta) |
+| surfaceVariant / onSurfaceVariant | ✅ | Kart tonu (SettingsGroup, TaskListScreen satırları) |
+| outline | ✅ | Marka'nın özel "bekleyen/nötr" rengi (LightWaiting/DarkWaiting) |
+| scrim | ✅ | Modal karartması |
+| surfaceContainer / -Low / -High / -Lowest / -Highest | ✅ | **2026-09-03'te ÖNCE sızıntı bulunup düzeltildi** (bkz. yukarıdaki NavigationBar notu) — hepsi nötr kart tonuna sabit |
+| error / onError / errorContainer / onErrorContainer | ✅ **(bu denetimde YENİ düzeltildi)** | Aşağıya bakın — gerçek bir sızıntıydı |
+| tertiaryContainer / onTertiaryContainer | ❌ (M3 Baseline) | **Kontrol edildi, şu an görünmüyor**: uygulama kodunda hiç referans yok (grep), Switch/RadioButton/Slider/Button/TopAppBar/NavigationBar/Card/AlertDialog/DropdownMenu/TextField gibi kullanılan hiçbir stok bileşen varsayılan olarak buna düşmüyor |
+| inversePrimary / inverseSurface / inverseOnSurface | ❌ (M3 Baseline) | **Kontrol edildi, şu an görünmüyor**: bunlar Snackbar/Tooltip varsayılanlarında kullanılıyor, uygulamada Snackbar/Tooltip hiç yok (grep) |
+| surfaceTint | ❌ (M3 Baseline) | **Kontrol edildi, şu an görünmüyor**: sadece `tonalElevation > 0` olduğunda `surfaceColorAtElevation()` üzerinden karışıyor — `Surface()` çağrılarımız varsayılan (0dp), `MenuDefaults.TonalElevation` = `ElevationTokens.Level0` (0dp, decompile ile doğrulandı), `PaywallScreen`'deki tek `Card(...)` çağrısı da varsayılan (Filled Card, 0dp elevation) |
+| outlineVariant | ❌ (M3 Baseline) | **Kontrol edildi, şu an görünmüyor**: `Divider`/`HorizontalDivider` (kullanılmıyor, grep) ve chip/segmented-button kenarlıklarının varsayılanı — bunlardan hiçbiri uygulamada yok |
+| surfaceBright / surfaceDim | ❌ (M3 Baseline) | **Kontrol edildi, şu an görünmüyor**: `ModalBottomSheet`/`NavigationDrawer` varsayılanlarında kullanılıyor, uygulamada ikisi de yok (grep) |
+
+**Bulunan ve düzeltilen ikinci gerçek sızıntı: `error` rolü.** `PaywallScreen.kt`'deki satın alma
+hatası metni (`purchaseState is PurchaseUiState.Error`) `MaterialTheme.colorScheme.error`
+kullanıyordu ama bu rol Theme.kt'de HİÇ tanımlanmamıştı — M3'ün varsayılan parlak alarm kırmızısına
+düşüyordu. `design-reference/extracted/uploads/claude-design-prompt.md` madde 99 açıkça şunu
+söylüyor: *"Kırmızı/turuncu-alarm rengi — hiçbir yerde 'hata/başarısızlık/kaçırıldı' anlamında
+kullanılmasın."* — bu, `surfaceContainer`/NavigationBar sızıntısıyla AYNI KATEGORİDEN, marka
+kuralını doğrudan ihlal eden ikinci bir sızıntıydı. Düzeltme: `LightError`/`DarkError` (+ `onError`/
+`errorContainer`/`onErrorContainer`) marka paletine uyan solgun bir kil/toprak tonu olarak
+tanımlandı (`Color.kt`) — parlak alarm kırmızısı/turuncusu DEĞİL, ama "satın alma başarısız oldu"
+gibi gerçek bir olayı "kaçırılan görev" gibi suçlayıcı olmayan bir durumdan ayırt edecek kadar
+belirgin. `errorContainer`/`onErrorContainer` şu an hiçbir bileşen tarafından tetiklenmiyor (hiçbir
+`OutlinedTextField` `isError=true` geçmiyor, grep ile doğrulandı) ama aile eksik bırakılmasın diye
+proaktif olarak tamamlandı.
+
+**Denetim yöntemi ve dürüstlük notu**: 9 tanımsız rolün TAMAMI kontrol edildi (hiçbiri
+"atlandı"/"kontrol edilmedi" değil) — ama doğrulama yöntemi kod-seviyesinde (uygulama kodunda grep +
+kullanılan M3 bileşenlerinin `material3-android:1.3.1` AAR'ından `javap` ile decompile edilen
+varsayılan token/elevation değerleri) yapıldı, TEK TEK cihazda debug-renkle görsel olarak
+doğrulanmadı (bu, `surfaceContainer` ve `error` için yapılan gerçek cihaz doğrulamasından farklı bir
+kesinlik seviyesi — okuyucu bunu karıştırmasın). Sadece `surfaceContainer` ailesi (önceki oturumda)
+ve `error` (bu oturumda) GERÇEK cihazda görsel olarak da doğrulandı, çünkü ikisi de doğrudan uygulama
+kodunda referans edilen, kanıtlanmış görünür sızıntılardı.
