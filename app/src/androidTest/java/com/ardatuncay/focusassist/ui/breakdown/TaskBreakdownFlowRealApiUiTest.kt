@@ -92,7 +92,7 @@ class TaskBreakdownFlowRealApiUiTest {
     }
 
     @Test
-    fun taskBreakdownFlow_showsCloudBadge_afterRealGeminiCall() = runBlocking {
+    fun taskBreakdownFlow_showsCloudBadge_afterRealGeminiCall(): Unit = runBlocking {
         composeTestRule.setContent {
             FocusAssistTheme {
                 FocusAssistNavHost(app = app)
