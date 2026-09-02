@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,8 @@ fun TaskListScreen(viewModel: TaskListViewModel, onBreakdownClick: (Task) -> Uni
             ExtendedFloatingActionButton(
                 onClick = { showAddDialog = true },
                 icon = { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.task_add_cd)) },
-                text = { Text(stringResource(R.string.task_add_cd)) }
+                text = { Text(stringResource(R.string.task_add_cd)) },
+                modifier = Modifier.testTag("add_task_fab")
             )
         }
     ) { padding ->
@@ -126,7 +128,13 @@ private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit, onBr
                 },
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onBreakdown) {
+            IconButton(
+                onClick = onBreakdown,
+                // task.id'ye göre benzersiz: Compose UI testlerinin listede birden fazla görev
+                // varken (ör. cihazda önceki testlerden kalan görevler) doğru satırı hedefleyebilmesi
+                // için — bkz. TaskBreakdownFlowRealApiUiTest.
+                modifier = Modifier.testTag("breakdown_button_${task.id}")
+            ) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.task_breakdown_cd))
             }
             IconButton(onClick = onDelete) {
@@ -161,7 +169,8 @@ private fun AddTaskDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
                     value = text,
                     onValueChange = { text = it },
                     placeholder = { Text(stringResource(R.string.task_add_hint)) },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.testTag("add_task_text_field")
                 )
             }
         }
