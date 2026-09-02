@@ -1,5 +1,6 @@
 package com.ardatuncay.focusassist.ui.tasklist
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,13 +9,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -23,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -36,9 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.ardatuncay.focusassist.R
 import com.ardatuncay.focusassist.domain.model.Task
 import com.ardatuncay.focusassist.domain.model.TaskStatusEvaluator
@@ -49,6 +57,10 @@ import com.ardatuncay.focusassist.domain.model.TaskUiStatus
 fun TaskListScreen(viewModel: TaskListViewModel, onBreakdownClick: (Task) -> Unit = {}) {
     val tasks by viewModel.tasks.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+    // Kısa, sık olmayan bir "iyi iş" anı (design-reference "Hafif Oyunlaştırma Kuralları") — SADECE
+    // bir görev tamamlanırken (false->true), geri açılırken DEĞİL. Streak/ceza YOK, mevcut
+    // TaskListViewModel.toggleDone çağrısına DOKUNULMADI, sadece bunun ÇEVRESİNE eklendi.
+    var celebratingTask by remember { mutableStateOf<Task?>(null) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.task_list_title)) }) },
@@ -68,7 +80,10 @@ fun TaskListScreen(viewModel: TaskListViewModel, onBreakdownClick: (Task) -> Uni
                 items(tasks, key = { it.id }) { task ->
                     TaskRow(
                         task = task,
-                        onToggle = { viewModel.toggleDone(task) },
+                        onToggle = {
+                            if (!task.isDone) celebratingTask = task
+                            viewModel.toggleDone(task)
+                        },
                         onDelete = { viewModel.deleteTask(task) },
                         onBreakdown = { onBreakdownClick(task) }
                     )
@@ -85,6 +100,10 @@ fun TaskListScreen(viewModel: TaskListViewModel, onBreakdownClick: (Task) -> Uni
                 showAddDialog = false
             }
         )
+    }
+
+    celebratingTask?.let { task ->
+        TaskCompletionCelebration(taskTitle = task.title, onDismiss = { celebratingTask = null })
     }
 }
 
@@ -187,4 +206,81 @@ private fun AddTaskDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             }
         }
     )
+}
+
+/**
+ * "Görev Tamamlama" — design-reference'teki 5. ekran: kısa, sık olmayan bir kutlama anı (maskot
+ * "Kütük"ün Kutlama pozu + sabit/statik konfeti noktaları + "Harika iş!"). Maskotun üzgün/suçlayıcı
+ * bir versiyonu YOK, streak sayacı YOK — sadece görevi TAMAMLARKEN (geri açarken DEĞİL) görünür,
+ * "Kapat" ile veya dışına dokunarak kolayca kapatılır.
+ */
+@Composable
+private fun TaskCompletionCelebration(taskTitle: String, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(280.dp)) {
+            ConfettiDots()
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.padding(24.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 30.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_mascot_celebration),
+                        contentDescription = null,
+                        modifier = Modifier.size(84.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.task_celebration_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 12.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.task_celebration_body_format, taskTitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Button(
+                        onClick = onDismiss,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 20.dp)
+                    ) {
+                        Text(stringResource(R.string.task_celebration_dismiss))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Sabit, statik konfeti noktaları — design-reference'teki gibi bir parçacık animasyon sistemi
+ *  DEĞİL, kısa bir anlık görsel detay (brief: "SIK OLMAYAN bir an", patlamalı ödül döngüsü değil). */
+@Composable
+private fun ConfettiDots() {
+    val focusDot = MaterialTheme.colorScheme.primary
+    val breakDot = MaterialTheme.colorScheme.tertiary
+    val dots = listOf(
+        Triple(0.12f, 0.14f, focusDot) to 9.dp,
+        Triple(0.86f, 0.24f, breakDot) to 7.dp,
+        Triple(0.24f, 0.68f, focusDot) to 6.dp,
+        Triple(0.82f, 0.62f, breakDot) to 6.dp,
+        Triple(0.90f, 0.86f, focusDot) to 8.dp
+    )
+    Box(modifier = Modifier.size(280.dp)) {
+        dots.forEach { (positionAndColor, dotSize) ->
+            val (xFraction, yFraction, color) = positionAndColor
+            Box(
+                modifier = Modifier
+                    .offset(x = 280.dp * xFraction, y = 280.dp * yFraction)
+                    .size(dotSize)
+                    .background(color, shape = CircleShape)
+            )
+        }
+    }
 }

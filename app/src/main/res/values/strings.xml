@@ -22,6 +22,9 @@
     <string name="task_delete_cd">Görevi sil</string>
     <string name="task_breakdown_cd">Adımlara böl</string>
     <string name="task_status_waiting">Bu görev bekliyor</string>
+    <string name="task_celebration_title">Harika iş!</string>
+    <string name="task_celebration_body_format">\"%1$s\" tamamlandı.</string>
+    <string name="task_celebration_dismiss">Kapat</string>
 
     <string name="focus_screen_title">Odak Modu</string>
     <string name="focus_usage_access_needed">Dikkat dağınıklığı algılama için Kullanım Erişimi izni gerekli.</string>
