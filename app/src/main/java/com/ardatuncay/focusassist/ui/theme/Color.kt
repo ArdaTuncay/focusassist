@@ -22,6 +22,18 @@ val LightFocusBadgeText = Color(0xFFB9822E) // Odak rozeti üzerindeki metin (am
 val LightBreakBadgeText = Color(0xFF4F5A80) // Mola rozeti üzerindeki metin (periwinkle tint zemin üstünde)
 val LightToggleTrackOff = Color(0xFFDAD7D0)
 val LightScrim = Color(0x592B2825) // görev tamamlama modalinin arkaplan karartması (35% #2B2825)
+// Yumuşatılmış periwinkle (LightBreakAccent'in ~%35 zemin üstü blend'i, solid) — NavigationBar
+// seçili sekme indicator'ı ve "Bulut önerisi" gibi rozet zeminleri için. Tam dolgun periwinkle
+// yerine bu kullanılıyor çünkü brief "Canlılık Dengesi": günlük/fonksiyonel yüzeyler düşük
+// doygunlukta kalmalı, canlı ton sadece maskot/kutlama gibi özel anlarda.
+val LightSecondaryContainer = Color(0xFFCED2DD)
+
+// M3'ün colorScheme() builder'ı sadece EXPLICIT verilen rolleri değiştirir — verilmeyen roller
+// (surfaceContainer/-Low/-High/-Highest/-Lowest) M3'ün kendi VARSAYILAN "Baseline" (mor tabanlı)
+// paletinden geliyordu. NavigationBar'ın containerColor'ı tam olarak bu role bakıyor — bu yüzden
+// gerçek cihazda (özellikle açık temada) belirgin bir MOR/lavanta alt navigasyon çubuğu görüldü.
+// Bu sabitler o sızıntıyı kapatmak için: hepsi LightSurface'e (kart tonu) sabitlendi.
+val LightSurfaceContainer = LightSurface
 
 // ---- Koyu tema ----
 val DarkBackground = Color(0xFF211E1A) // zemin (sıcak kömür, saf siyah DEĞİL)
@@ -33,6 +45,8 @@ val DarkBreakAccent = Color(0xFF95A0C4) // Mola fazı (aynı periwinkle, koyu ze
 val DarkWaiting = Color(0xFFB8B2A6) // nötr "bekliyor" durumu
 val DarkToggleTrackOff = Color(0xFF3A352F)
 val DarkScrim = Color(0x80000000) // görev tamamlama modalinin arkaplan karartması (50% siyah)
+val DarkSecondaryContainer = Color(0xFF4F515B) // yumuşatılmış periwinkle (DarkBreakAccent'in ~%35 blend'i)
+val DarkSurfaceContainer = DarkSurface
 
 // ---- Maskot "Kütük" — kutlama anındaki anten parıltısı (tema başına farklı ton) ----
 val MascotCelebrationGlowLight = Color(0xFFF0CC85)

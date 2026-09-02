@@ -87,6 +87,13 @@ fun FocusScreen(viewModel: FocusViewModel) {
                     Text(stopLabel)
                 }
             } else {
+                // IDLE: henüz bir odak/mola oturumu başlamamış — ne ODAK'ın uyanık ne MOLA'nın
+                // uykulu pozu, ikisi arası sakin bir bekleyiş hâli (bkz. ic_mascot_idle.xml).
+                Image(
+                    painter = painterResource(R.drawable.ic_mascot_idle),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp)
+                )
                 if (!hasDistractorApps) {
                     Text(
                         text = stringResource(R.string.focus_no_distractors_warning),

@@ -25,7 +25,7 @@ private val LightColors = lightColorScheme(
     onPrimaryContainer = LightOnBackground,
     secondary = LightBreakAccent,
     onSecondary = LightOnBackground,
-    secondaryContainer = LightBreakAccent,
+    secondaryContainer = LightSecondaryContainer,
     onSecondaryContainer = LightOnBackground,
     tertiary = LightBreakAccent,
     onTertiary = LightOnBackground,
@@ -36,7 +36,14 @@ private val LightColors = lightColorScheme(
     surfaceVariant = LightSurface,
     onSurfaceVariant = LightOnSurfaceVariant,
     outline = LightWaiting,
-    scrim = LightScrim
+    scrim = LightScrim,
+    // NavigationBar'ın containerColor'ı dahil, "surfaceContainer ailesi" hiçbir yerde belirtilmezse
+    // M3'ün varsayılan mor "Baseline" paletine düşüyordu — hepsi nötr kart tonuna sabitlendi.
+    surfaceContainer = LightSurfaceContainer,
+    surfaceContainerLow = LightSurfaceContainer,
+    surfaceContainerHigh = LightSurfaceContainer,
+    surfaceContainerLowest = LightBackground,
+    surfaceContainerHighest = LightSurfaceContainer
 )
 
 private val DarkColors = darkColorScheme(
@@ -46,8 +53,8 @@ private val DarkColors = darkColorScheme(
     onPrimaryContainer = DarkBackground,
     secondary = DarkBreakAccent,
     onSecondary = DarkBackground,
-    secondaryContainer = DarkBreakAccent,
-    onSecondaryContainer = DarkBackground,
+    secondaryContainer = DarkSecondaryContainer,
+    onSecondaryContainer = DarkOnBackground,
     tertiary = DarkBreakAccent,
     onTertiary = DarkBackground,
     background = DarkBackground,
@@ -57,7 +64,12 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = DarkSurface,
     onSurfaceVariant = DarkOnSurfaceVariant,
     outline = DarkWaiting,
-    scrim = DarkScrim
+    scrim = DarkScrim,
+    surfaceContainer = DarkSurfaceContainer,
+    surfaceContainerLow = DarkSurfaceContainer,
+    surfaceContainerHigh = DarkSurfaceContainer,
+    surfaceContainerLowest = DarkBackground,
+    surfaceContainerHighest = DarkSurfaceContainer
 )
 
 @Composable
