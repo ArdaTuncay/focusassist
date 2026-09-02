@@ -358,3 +358,52 @@ düzeltmesi" olarak değil, sadece genel bir netleştirme olarak anlaşılmalı.
 
 Bu oturumda cihaz olmadığı için sadece `./gradlew assembleDebugAndroidTest` ile derlendiği doğrulandı
 — **kullanıcının `connectedDebugAndroidTest`'i tekrar çalıştırıp gerçek sonucu görmesi gerekiyor.**
+
+### 2026-09-02 — Marka tema sistemi + maskot "Kütük" uygulaması (otonom oturum)
+Amaç: `design-reference/` altına export edilen Claude Design çıktısını (FocusAssist Screens.dc.html)
+gerçek bir Compose ColorScheme/Typography/Shapes'e çevirip 5 ekrana (+ maskot) uygulamak. Değerler
+TAHMİN EDİLMEDİ — HTML'deki gerçek hex/px/rgba değerleri birebir okunup kopyalandı.
+
+- **Renk/tipografi/şekil sistemi HTML'den çıkarıldı, `claude-design-prompt.md`'deki özet tabloyla
+  çapraz kontrol edildi**: bazı değerler (badge metin renkleri `#B9822E`/`#4F5A80`, ikincil metin
+  `#A79E92`, toggle track off tonları) SADECE gerçek HTML'de vardı, brief'in özet tablosunda yoktu —
+  bu yüzden "sadece brief'i oku" yeterli olmazdı, gerçek CSS'i incelemek gerekliydi.
+- **Fontlar (Sora/Inter) `fonts.gstatic.com`'dan GERÇEKTEN indirilip `res/font/`'a gömüldü**
+  (downloadable-fonts API DEĞİL) — google/fonts GitHub deposunda artık sadece variable font
+  (`Sora[wght].ttf`) vardı, statik ağırlık dosyası yoktu; `fonts.googleapis.com/css2` API'sine eski
+  bir tarayıcı User-Agent'ıyla (`Mozilla/5.0 ... Safari/534.30`, WOFF2 yerine TTF döndürür) istek
+  atılarak 6 gerçek statik TTF (Sora 500/600/700, Inter 400/500/600) elde edildi. Bu, çevrimdışı-
+  öncelikli felsefeyle tutarlı — ilk açılışta ağ bağlantısı gerektiren bir font indirme akışına
+  bağımlı kalınmadı.
+- **Material You dinamik rengi (`dynamicColor` parametresi) Theme.kt'den TAMAMEN kaldırıldı** — brief:
+  "Material You'nun mevcut varsayılan moru tamamen kaldırılsın". `CircularTimerView`,
+  `Switch`/`RadioButton` gibi mevcut composable'lar ZATEN `colorScheme.primary`/`.tertiary` gibi
+  Material3 ROLLERİNİ kullanıyordu — kod hiç değişmeden, sadece bu rollerin renkleri değişerek
+  otomatik amber/periwinkle'a döndüler (odak halkası, mola halkası, tüm switch/radio'lar).
+- **Maskot "Kütük" (design-reference'te 1c/final seçim) 4 pozda (Onboarding/Focus/Break/Celebration)
+  vector drawable olarak elle çevrildi** (`res/drawable/` + `res/drawable-night/`, runtime tint YOK —
+  Android'in `-night` qualifier'ı ile otomatik tema eşleşmesi). SVG `rect`/`circle` → VectorDrawable
+  `pathData` dönüşümü standart rounded-rect/iki-yarım-ark formülleriyle elle yapıldı (Compose Canvas
+  ile runtime çizim YERİNE gerçek kaynak dosyaları tercih edildi — kullanıcı talebi "res/drawable
+  altına yerleştir").
+- **GÖREV 4 (maskot ↔ FocusTimerEngine bağlantısı)**: `FocusScreen`'deki `PhaseMascot` composable'ı
+  doğrudan `TimerState.phase`'e (`TimerPhase.FOCUS`/`BREAK`) bakıyor — ayrı bir state/flag icat
+  edilmedi, zaten var olan zamanlayıcı durum makinesi kullanıldı.
+- **"Görev Tamamlama" (5. ekran) daha önce hiç var olmayan yeni bir UI anıydı** — reference'te ayrı
+  bir "screen" olarak tasarlanmıştı ama uygulamada karşılığı yoktu (görev işaretleme sadece üstü
+  çizili göstermekle kalıyordu). ADDITIVE olarak eklendi: `TaskListViewModel.toggleDone()`'a
+  DOKUNULMADI, sadece parent composable'da "false->true" geçişini yakalayan bir kutlama overlay'i
+  eklendi (geri açarken tetiklenmiyor). Konfeti sabit/statik (parçacık animasyonu DEĞİL) — brief:
+  "kısa ve sık olmayan bir an".
+- **`TaskListScreen`'deki guilt-free "bekliyor" durumu için renk mantığı düzeltildi**: eski kod
+  `colorScheme.surface` (normal) vs `.surfaceVariant` (bekleyen) kullanıyordu; yeni palette'te
+  `surface` sayfa zeminiyle AYNI olduğu için bu, normal satırların kart görünümünü tamamen
+  kaybetmesine yol açardı. Bunun yerine TÜM satırlar `surfaceVariant` (kart tonu) kullanıyor,
+  bekleyen durumu ayırt etmek için üzerine `colorScheme.outline` (marka paletindeki özel "bekleyen
+  durum" nötr rengi) %18 alfa ile bindiriliyor — kırmızı/ceza YOK, guilt-free ilke korundu.
+- **Görevlerim ve Ayarlar ekranlarında maskot KASITLI OLARAK yok** — brief: "yoğun bilgi ekranları
+  sade kalmalı, maskot/canlı renkler bu ekranları domine etmesin".
+- **Bu oturumda gerçek cihazda GÖRSEL olarak DOĞRULANAMADI** (bağlı cihaz yok) — sadece
+  `testDebugUnitTest`/`lintDebug`/`assembleDebug`/`assembleDebugAndroidTest`/`assembleRelease`
+  temiz derlendi. Font render kalitesi, mascot vector path'lerinin piksel-doğruluğu, gradient/
+  confetti konumlandırması kullanıcı tarafından cihazda görsel olarak kontrol edilmeli.
