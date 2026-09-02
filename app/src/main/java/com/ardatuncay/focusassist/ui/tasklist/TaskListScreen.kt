@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
@@ -105,15 +106,26 @@ private fun EmptyState(padding: PaddingValues) {
 @Composable
 private fun TaskRow(task: Task, onToggle: () -> Unit, onDelete: () -> Unit, onBreakdown: () -> Unit) {
     // Guilt-free ilkesi (roadmap.md Faz 4): uzun süredir tamamlanmamış görevler için kırmızı/ünlem/
-    // "kaçırdın" YOK — sadece hafif bir arka plan tonu ve nötr bir "bekliyor" metni.
+    // "kaçırdın" YOK — sadece hafif bir arka plan tonu ve nötr bir "bekliyor" metni. Nötr ton
+    // colorScheme.outline'a eşlenen marka paletindeki özel "bekleyen durum" rengi (design-reference).
     val status = TaskStatusEvaluator.evaluate(task)
-    val rowBackground = if (status == TaskUiStatus.WAITING) {
-        MaterialTheme.colorScheme.surfaceVariant
+    val cardShape = MaterialTheme.shapes.medium
+    val rowModifier = if (status == TaskUiStatus.WAITING) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
     } else {
-        MaterialTheme.colorScheme.surface
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
     }
 
-    Column(modifier = Modifier.fillMaxWidth().background(rowBackground)) {
+    Column(modifier = rowModifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

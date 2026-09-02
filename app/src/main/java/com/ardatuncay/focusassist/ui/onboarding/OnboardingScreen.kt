@@ -1,10 +1,12 @@
 package com.ardatuncay.focusassist.ui.onboarding
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -23,6 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
@@ -57,22 +64,59 @@ fun OnboardingScreen(viewModel: OnboardingViewModel, onFinished: () -> Unit, onE
     }
 }
 
+/**
+ * Uygulamanın TEK büyük görsel imza anı (design-reference/claude-design-prompt.md "Ekran Bazlı
+ * Yönlendirme" — "Alarm değil, şafak" metaforu): amber (odak) ve toz mavisi (mola) tonlarının
+ * yumuşak, bulanık iki radial gradient olarak birleştiği bir arka plan + maskot "Kütük".
+ * Diğer onboarding adımları (DemoStep/FinalStep) KASITLI OLARAK sade/statik kalıyor.
+ */
 @Composable
 private fun WelcomeStep(onContinue: () -> Unit) {
+    val focusGlow = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val breakGlow = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)
+    val backgroundColor = MaterialTheme.colorScheme.background
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .drawBehind {
+                drawRect(backgroundColor)
+                val focusCenter = Offset(size.width * 0.28f, size.height * 0.22f)
+                val breakCenter = Offset(size.width * 0.76f, size.height * 0.72f)
+                val radius = size.minDimension * 0.6f
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(focusGlow, Color.Transparent), focusCenter, radius),
+                    radius = radius,
+                    center = focusCenter
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(listOf(breakGlow, Color.Transparent), breakCenter, radius),
+                    radius = radius,
+                    center = breakCenter
+                )
+            }
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(stringResource(R.string.onboarding_welcome_title), style = MaterialTheme.typography.headlineSmall)
+        Image(
+            painter = painterResource(R.drawable.ic_mascot_onboarding),
+            contentDescription = null,
+            modifier = Modifier.size(84.dp)
+        )
+        Text(
+            text = stringResource(R.string.onboarding_welcome_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(top = 22.dp)
+        )
         Text(
             text = stringResource(R.string.onboarding_welcome_body),
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 16.dp, bottom = 32.dp)
+            modifier = Modifier.padding(top = 10.dp, bottom = 32.dp)
         )
-        Button(onClick = onContinue) { Text(stringResource(R.string.onboarding_continue)) }
+        Button(onClick = onContinue, shape = MaterialTheme.shapes.extraLarge) {
+            Text(stringResource(R.string.onboarding_continue))
+        }
     }
 }
 
@@ -100,7 +144,8 @@ private fun DemoStep(viewModel: OnboardingViewModel, onContinue: () -> Unit) {
                 )
                 Button(
                     onClick = { viewModel.runDemo(taskTitle) },
-                    enabled = taskTitle.isNotBlank()
+                    enabled = taskTitle.isNotBlank(),
+                    shape = MaterialTheme.shapes.extraLarge
                 ) {
                     Text(stringResource(R.string.onboarding_demo_button))
                 }
@@ -117,7 +162,9 @@ private fun DemoStep(viewModel: OnboardingViewModel, onContinue: () -> Unit) {
                     text = stringResource(R.string.onboarding_demo_result_hint),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Button(onClick = onContinue) { Text(stringResource(R.string.onboarding_continue)) }
+                Button(onClick = onContinue, shape = MaterialTheme.shapes.extraLarge) {
+                    Text(stringResource(R.string.onboarding_continue))
+                }
             }
         }
     }
@@ -143,7 +190,9 @@ private fun FinalStep(onExplorePremium: () -> Unit, onFinish: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 16.dp, bottom = 32.dp)
         )
-        Button(onClick = onExplorePremium) { Text(stringResource(R.string.onboarding_explore_premium)) }
+        Button(onClick = onExplorePremium, shape = MaterialTheme.shapes.extraLarge) {
+            Text(stringResource(R.string.onboarding_explore_premium))
+        }
         TextButton(onClick = onFinish) { Text(stringResource(R.string.onboarding_finish)) }
     }
 }
