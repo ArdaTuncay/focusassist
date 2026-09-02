@@ -461,3 +461,45 @@ otomatik oturumda yapılamadı.**
 
 - `docs/test-evidence/gorev2-nudge-bildirimi-arka-plan.png`
 - `docs/test-evidence/gorev3-mola-bitti-bildirimi.png`
+
+## Görünüm (Açık/Koyu) tema seçici — fiziksel cihaz testi (otonom oturum, 2026-09-03)
+
+Cihaz: aynı fiziksel cihaz (adb üzerinden), `adb install -r` ile taze APK kuruldu (Room v6→7
+`fallbackToDestructiveMigration` nedeniyle onboarding'in yeniden görünmesi bekleniyordu ve öyle
+oldu — veri kaybı v1'in henüz yayınlanmamış olması nedeniyle kabul edilebilir, bkz. CLAUDE.md).
+
+**Üç seçenek de cihazda GERÇEKTEN denendi** (tahmin değil):
+
+1. Sistem uimode `yes` (koyu) iken Ayarlar > Görünüm > **Açık** seçildi → uygulama ANINDA açık
+   temaya geçti (yeniden başlatma yok), NavigationBar/arkaplan nötr (mor sızıntısı yok).
+2. Aynı ekrandan **Koyu** seçildi → anında koyu temaya geçti.
+3. **Belirleyici test**: `adb shell cmd uimode night no` ile SİSTEM açık temaya zorlandı, uygulama
+   tercihi hâlâ **Koyu** iken ekran görüntüsü alındı — uygulama koyu KALDI (sistem durumunu
+   görmezden geldiği kanıtlandı, sadece rastlantısal eşleşme değil). Bkz.
+   `docs/test-evidence/koyu-override-sistem-acikken.png` (alt sistem gezinme çubuğu açık/beyaz,
+   uygulama içeriği koyu).
+4. **Kalıcılık testi**: sistem hâlâ açık temada, tercih Koyu iken `adb shell am force-stop` +
+   yeniden açma yapıldı → uygulama Room'dan okuyup yine KOYU açıldı (Room'da gerçekten kalıcı
+   olduğu, sadece o oturumun bellek state'i olmadığı doğrulandı).
+5. Test sonunda tercih **Sistem**'e, cihazın sistem teması da başlangıçtaki **koyu** durumuna geri
+   alındı — cihaz oturum öncesi haliyle bırakıldı.
+
+Ekran görüntüleri:
+- `docs/test-evidence/gorunum-secici-acik-tema.png` — Ayarlar > Görünüm bölümü, açık temada,
+  "Açık" seçili.
+- `docs/test-evidence/gorevlerim-acik-tema.png` — Görevlerim ekranı açık temada (istenen "açık
+  temada bir ekran" kanıtı).
+- `docs/test-evidence/koyu-override-sistem-acikken.png` — sistem açık temadayken uygulamanın Koyu
+  tercihini koruduğunu gösteren belirleyici test.
+
+### ColorScheme rol denetimi (`error` düzeltmesi) — cihazda görsel olarak doğrulanmadı
+
+Aynı oturumda `Theme.kt`'deki TÜM M3 `ColorScheme` rolleri denetlendi (tam liste ve tablo
+CLAUDE.md'de) ve `error`/`onError`/`errorContainer`/`onErrorContainer` rollerindeki alarm-kırmızısı
+sızıntısı düzeltildi (`PaywallScreen`'deki satın alma hatası metni). **Bu düzeltme bu oturumda
+cihazda GÖRSEL olarak tetiklenip doğrulanmadı** — `PurchaseUiState.Error`'ı tetiklemek gerçek bir
+başarısız satın alma denemesi (veya kodda geçici bir debug hook'u) gerektirirdi, bu görev kapsamına
+dahil değildi. Sadece derleme (`assembleDebug`/`assembleRelease`) ve renk değerlerinin kod
+incelemesiyle doğruluğu teyit edildi. İleride Paywall'da gerçek/simüle bir satın alma hatası
+tetiklenirse bu rengin (parlak kırmızı DEĞİL, solgun kil tonu) doğru göründüğü ayrıca kontrol
+edilmeli.
