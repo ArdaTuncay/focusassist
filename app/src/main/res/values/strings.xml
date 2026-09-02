@@ -46,6 +46,7 @@
     <string name="settings_cooldown_title">Bildirim sıklığı</string>
     <string name="settings_cooldown_minutes_format">En fazla %1$d dakikada bir</string>
     <string name="settings_manage_distractors">Dağıtıcı uygulamaları yönet</string>
+    <string name="settings_timer_section_title">Zamanlayıcı</string>
     <string name="settings_focus_duration_title">Odak süresi</string>
     <string name="settings_break_duration_title">Mola süresi</string>
     <string name="settings_duration_minutes_format">%1$d dakika</string>

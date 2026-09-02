@@ -9,12 +9,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +32,15 @@ import com.ardatuncay.focusassist.domain.intervention.InterventionTone
 import java.text.DateFormat
 import java.util.Date
 
+/**
+ * design-reference/claude-design-prompt.md "Ayarlar" yönlendirmesi: jenerik Material switch/radio
+ * yerine amber/periwinkle paletine uyan gruplu kartlar. Switch/RadioButton'ın kendisi zaten
+ * MaterialTheme.colorScheme.primary'yi kullanıyor (Material3 varsayılanı) — bu yüzden Theme.kt'deki
+ * palet değişikliğiyle KOD DEĞİŞTİRİLMEDEN otomatik amber'a döndüler; burada sadece bölümler
+ * design-reference'teki gibi 14dp'lik gruplu kartlara sarmalandı (mevcut işlevselliğe DOKUNULMADI —
+ * aynı callback'ler, aynı state). Maskot bu ekranda KASITLI OLARAK yok (brief: yoğun bilgi ekranları
+ * sade kalmalı).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -50,74 +59,98 @@ fun SettingsScreen(
             modifier = Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            SubscriptionSection(status = subscriptionStatus, onManageSubscriptionClick = onManageSubscriptionClick)
+            SettingsGroup {
+                SubscriptionSection(status = subscriptionStatus, onManageSubscriptionClick = onManageSubscriptionClick)
+            }
 
-            HorizontalDivider()
+            SettingsGroup {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_nudges_enabled)) },
+                    trailingContent = {
+                        Switch(
+                            checked = prefs.distractionNudgesEnabled,
+                            onCheckedChange = { viewModel.setNudgesEnabled(it) }
+                        )
+                    }
+                )
+            }
 
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_nudges_enabled)) },
-                trailingContent = {
-                    Switch(
-                        checked = prefs.distractionNudgesEnabled,
-                        onCheckedChange = { viewModel.setNudgesEnabled(it) }
+            Column {
+                SectionLabel(stringResource(R.string.settings_tone_title))
+                SettingsGroup {
+                    InterventionTone.entries.forEach { tone ->
+                        ToneRow(
+                            tone = tone,
+                            selected = tone == selectedTone,
+                            onSelect = { viewModel.setTone(tone) }
+                        )
+                    }
+                }
+            }
+
+            Column {
+                SectionLabel(stringResource(R.string.settings_cooldown_title))
+                SettingsGroup {
+                    COOLDOWN_OPTIONS_MINUTES.forEach { minutes ->
+                        CooldownRow(
+                            minutes = minutes,
+                            selected = minutes == prefs.interventionCooldownMinutes,
+                            onSelect = { viewModel.setCooldownMinutes(minutes) }
+                        )
+                    }
+                }
+            }
+
+            Column {
+                SectionLabel(stringResource(R.string.settings_timer_section_title))
+                SettingsGroup {
+                    DurationSlider(
+                        titleRes = R.string.settings_focus_duration_title,
+                        minutes = prefs.focusDurationMinutes,
+                        valueRange = 5f..90f,
+                        onValueChange = { viewModel.setFocusDurationMinutes(it) }
+                    )
+                    DurationSlider(
+                        titleRes = R.string.settings_break_duration_title,
+                        minutes = prefs.breakDurationMinutes,
+                        valueRange = 1f..30f,
+                        onValueChange = { viewModel.setBreakDurationMinutes(it) }
                     )
                 }
-            )
-
-            HorizontalDivider()
-
-            Text(
-                text = stringResource(R.string.settings_tone_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp)
-            )
-            InterventionTone.entries.forEach { tone ->
-                ToneRow(
-                    tone = tone,
-                    selected = tone == selectedTone,
-                    onSelect = { viewModel.setTone(tone) }
-                )
             }
 
-            HorizontalDivider()
-
-            Text(
-                text = stringResource(R.string.settings_cooldown_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(16.dp)
-            )
-            COOLDOWN_OPTIONS_MINUTES.forEach { minutes ->
-                CooldownRow(
-                    minutes = minutes,
-                    selected = minutes == prefs.interventionCooldownMinutes,
-                    onSelect = { viewModel.setCooldownMinutes(minutes) }
+            SettingsGroup {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_manage_distractors)) },
+                    modifier = Modifier.selectable(selected = false, onClick = onManageDistractorsClick)
                 )
             }
-
-            HorizontalDivider()
-
-            DurationSlider(
-                titleRes = R.string.settings_focus_duration_title,
-                minutes = prefs.focusDurationMinutes,
-                valueRange = 5f..90f,
-                onValueChange = { viewModel.setFocusDurationMinutes(it) }
-            )
-            DurationSlider(
-                titleRes = R.string.settings_break_duration_title,
-                minutes = prefs.breakDurationMinutes,
-                valueRange = 1f..30f,
-                onValueChange = { viewModel.setBreakDurationMinutes(it) }
-            )
-
-            HorizontalDivider()
-
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_manage_distractors)) },
-                modifier = Modifier.selectable(selected = false, onClick = onManageDistractorsClick)
-            )
         }
     }
+}
+
+/** design-reference'teki 14dp'lik gruplu kart konteyneri — bir ayar bölümünün tüm satırlarını sarar. */
+@Composable
+private fun SettingsGroup(content: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+    )
 }
 
 @Composable
