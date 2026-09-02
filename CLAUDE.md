@@ -190,9 +190,12 @@ DOKUNULMADI — yeni, PARALEL bir implementasyon eklendi.
   verisiyle (görev başlıkları) kalıcı bir production kararı verilmeden önce bu husus AYRICA, bilinçli
   olarak değerlendirilmeli — muhtemelen ücretli/veri-kullanılmayan bir Gemini katmanına geçmek ya da
   Claude'a dönmek gerekecek. v1 lansmanından önce netleştirilmesi gereken bir TODO.
-- **`GeminiTaskBreakdownProvider`** (`data/remote/gemini/`): `gemini-2.5-flash-lite` modeli (ücretsiz
-  katmanda en yüksek dakika başı istek limiti, Claude Haiku'nun buradaki rolüyle aynı gerekçe).
-  Anthropic'in Messages API yanıt şeklinden (`content[].text`) FARKLI bir format kullanıyor —
+- **`GeminiTaskBreakdownProvider`** (`data/remote/gemini/`): ~~`gemini-2.5-flash-lite` modeli~~ **artık
+  `gemini-3.5-flash-lite` (2026-09-02 düzeltmesi — bkz. "Gerçek cihaz testi hata düzeltmeleri"
+  bölümü, gemini-2.5-flash-lite gerçek çağrıda HTTP 404 veriyordu)**. Model seçimi (ücretsiz katmanda
+  en yüksek dakika başı istek limiti, Claude Haiku'nun buradaki rolüyle aynı gerekçe) hâlâ geçerli,
+  sadece somut model ID'si değişti. Anthropic'in Messages API yanıt şeklinden (`content[].text`)
+  FARKLI bir format kullanıyor —
   `candidates[0].content.parts[0].text` içine gömülü serbest metin, doğrudan kopyalanmadı. Kimlik
   doğrulama `x-goog-api-key` header'ıyla (URL query param'da DEĞİL — anahtarın loglara/URL geçmişine
   sızma riskini azaltmak için). `generationConfig.responseMimeType = "application/json"` istendi ama
@@ -247,3 +250,41 @@ karşı çalışan bir test paketi yazmak — cihaza bu oturumda erişim yoktu, 
   `BreakOverWorkerSchedulerTest` ile aynı durum). Yukarıdaki "Bekleyen Kararlar"a yeni bir madde
   eklendi — kullanıcı TESTING.md § 6.2'deki komutu çalıştırıp gerçek sonucu görene kadar Gemini
   pipeline'ının uçtan uca çalıştığı iddiası doğrulanmamış sayılmalı.
+
+### 2026-09-02 — Gerçek cihaz testi hata düzeltmeleri (otonom oturum)
+Kullanıcı § 6.2'deki testleri gerçek cihazda çalıştırdı, 3 hatayla karşılaştı. Tahmin etmeden,
+gerçek Gemini API'sine `curl` ile doğrudan istek atarak (Bash'in internet erişimi var) KESİN kök
+nedenler bulundu — aşağıdakiler doğrulanmış gerçekler, varsayım değil.
+
+**HATA 1 — HTTP 404 (kök neden BULUNDU ve DOĞRULANDI)**: `gemini-2.5-flash-lite` modeli, ListModels
+endpoint'inde hâlâ katalogda görünmesine rağmen, gerçek bir `generateContent` çağrısında Google'ın
+kendi hata mesajıyla şunu döndürüyor: *"This model models/gemini-2.5-flash-lite is no longer
+available to new users. Please update your code to use models/gemini-3.5-flash-lite..."* — yani
+model KATALOGDA listelense bile bu API anahtarı için (muhtemelen "yeni kullanıcı" kademeli sunum
+kısıtlaması nedeniyle) generateContent'te KULLANILAMIYOR. URL yapısı, `x-goog-api-key` header'ı,
+`models/` önek deseni — hepsi zaten DOĞRUYDU, sorun SADECE model ID'siydi. **`gemini-3.5-flash-lite`
+ile AYNI anahtara karşı doğrudan `curl` ile test edildi: HTTP 200, kaliteli Türkçe JSON yanıt geldi.**
+`GeminiTaskBreakdownProvider.kt`'deki `MODEL_ID` bu değere güncellendi (README ve yukarıdaki karar
+notu da güncellendi).
+
+**HATA 2 — cache testinde `expected CLOUD but was LOCAL`**: ayrı bir hata DEĞİL, tahmin edildiği gibi
+HATA 1'in doğrudan sonucuydu — HTTP 404 → `TaskBreakdownRepository` sessizce `LOCAL`'a düşüyordu →
+test `CLOUD` bekliyordu. Model düzeltmesiyle otomatik olarak çözülmesi bekleniyor (bu oturumda cihaz
+olmadığı için TEKRAR ÇALIŞTIRILARAK doğrulanamadı — kullanıcının bir sonraki çalıştırmasında
+görülecek).
+
+**HATA 3 — "Failed to instantiate test runner class ... AndroidJUnit4ClassRunner" (sadece
+`TaskBreakdownFlowRealApiUiTest`'te, Gemini provider testi başarıyla ÇALIŞTI)**: `androidx.test:runner`
+daha önce sadece `espresso-core` üzerinden TRANSİTİF olarak geliyordu (1.7.0). Bunu AÇIKÇA bir
+`androidTestImplementation` bağımlılığı yapınca, derlenen `debugAndroidTest` manifest'inde SOMUT bir
+fark DOĞRULANDI: `<uses-library android:name="android.test.runner" />`,
+`androidx.test.core.app.InstrumentationActivityInvoker$BootstrapActivity/EmptyActivity/
+EmptyFloatingActivity` aktiviteleri ve `androidx.test.orchestrator/services` için `<queries>` bloğu
+artık merge edilmiş manifest'te var (öncesinde sadece `<instrumentation>` etiketi kontrol edilmişti,
+bu ek bileşenler eksikti). Bu, `androidx.test:runner`'ın kendi manifest katkısının önceden düzgün
+merge edilmediğinin somut kanıtı — standart, resmi olarak önerilen düzeltme (runner'ı transitif
+bırakmak yerine açıkça bildirmek) uygulandı. **Cihazda gerçek bir çalıştırmayla TAM doğrulanamadı**
+(bu oturumda cihaz yok) — ama manifest diff'i güçlü, somut bir kanıt.
+
+Detaylar TESTING.md'de değişmedi (§ 6.2 hâlâ geçerli) — sadece model ID ve bağımlılık listesi
+güncellendi. Diğer 3 bekleyen karara (polling, isMonitoring, RevenueCat) DOKUNULMADI.
