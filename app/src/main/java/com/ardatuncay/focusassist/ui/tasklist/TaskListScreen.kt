@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,10 +42,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.ardatuncay.focusassist.R
@@ -216,13 +219,14 @@ private fun AddTaskDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
  */
 @Composable
 private fun TaskCompletionCelebration(taskTitle: String, onDismiss: () -> Unit) {
+    val focusDot = MaterialTheme.colorScheme.primary
+    val breakDot = MaterialTheme.colorScheme.tertiary
+
     Dialog(onDismissRequest = onDismiss) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(280.dp)) {
-            ConfettiDots()
+        Box(contentAlignment = Alignment.Center) {
             Surface(
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.padding(24.dp)
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -255,32 +259,26 @@ private fun TaskCompletionCelebration(taskTitle: String, onDismiss: () -> Unit) 
                     }
                 }
             }
+            // Konfeti kartın ÜSTÜNDE render edilsin diye Surface'tan SONRA çağrılıyor (Box z-order'ı
+            // child sırasına göre) — kartın köşelerine hizalanıp küçük bir ofsetle dışına taşırılıyor,
+            // bu yüzden kartın gerçek (dinamik, içeriğe göre değişen) boyutundan bağımsız çalışıyor.
+            // Sabit/statik noktalar — parçacık animasyon sistemi DEĞİL (brief: "sık olmayan bir an").
+            ConfettiDot(focusDot, 9.dp, Alignment.TopStart, x = 4.dp, y = 10.dp)
+            ConfettiDot(breakDot, 7.dp, Alignment.TopEnd, x = (-10).dp, y = 30.dp)
+            ConfettiDot(focusDot, 6.dp, Alignment.BottomStart, x = 18.dp, y = (-22).dp)
+            ConfettiDot(breakDot, 6.dp, Alignment.BottomEnd, x = (-14).dp, y = (-44).dp)
+            ConfettiDot(focusDot, 8.dp, Alignment.TopEnd, x = (-26).dp, y = (-6).dp)
         }
     }
 }
 
-/** Sabit, statik konfeti noktaları — design-reference'teki gibi bir parçacık animasyon sistemi
- *  DEĞİL, kısa bir anlık görsel detay (brief: "SIK OLMAYAN bir an", patlamalı ödül döngüsü değil). */
 @Composable
-private fun ConfettiDots() {
-    val focusDot = MaterialTheme.colorScheme.primary
-    val breakDot = MaterialTheme.colorScheme.tertiary
-    val dots = listOf(
-        Triple(0.12f, 0.14f, focusDot) to 9.dp,
-        Triple(0.86f, 0.24f, breakDot) to 7.dp,
-        Triple(0.24f, 0.68f, focusDot) to 6.dp,
-        Triple(0.82f, 0.62f, breakDot) to 6.dp,
-        Triple(0.90f, 0.86f, focusDot) to 8.dp
+private fun BoxScope.ConfettiDot(color: Color, size: Dp, alignment: Alignment, x: Dp, y: Dp) {
+    Box(
+        modifier = Modifier
+            .align(alignment)
+            .offset(x = x, y = y)
+            .size(size)
+            .background(color, shape = CircleShape)
     )
-    Box(modifier = Modifier.size(280.dp)) {
-        dots.forEach { (positionAndColor, dotSize) ->
-            val (xFraction, yFraction, color) = positionAndColor
-            Box(
-                modifier = Modifier
-                    .offset(x = 280.dp * xFraction, y = 280.dp * yFraction)
-                    .size(dotSize)
-                    .background(color, shape = CircleShape)
-            )
-        }
-    }
 }
