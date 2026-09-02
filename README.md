@@ -158,9 +158,11 @@ Bir görevin yanındaki "Adımlara böl" (✨) düğmesi `TaskBreakdownProvider`
 ### İki bulut sağlayıcı var — hangisi aktif?
 
 - **`ClaudeTaskBreakdownProvider`** (Anthropic Messages API, `claude-haiku-4-5-20251001`).
-- **`GeminiTaskBreakdownProvider`** (Google Gemini API, `gemini-2.5-flash-lite`) — **şu an aktif olan
+- **`GeminiTaskBreakdownProvider`** (Google Gemini API, `gemini-3.5-flash-lite`) — **şu an aktif olan
   bu**, ücretsiz/kartsız doğrulama amacıyla seçildi (bkz. CLAUDE.md "Yeni Kararlar" — gizlilik notu
-  dahil, kalıcı bir production kararı DEĞİL).
+  dahil, kalıcı bir production kararı DEĞİL). Model 2026-09-02'de `gemini-2.5-flash-lite`'tan
+  değiştirildi — o model gerçek cihaz testinde HTTP 404 ile başarısız oldu (Google yeni anahtarlar
+  için kullanımdan kaldırmış), bkz. CLAUDE.md.
 
 Hangisinin aktif olduğunu değiştirmek **tek satırlık bir değişiklik**:
 `data/remote/CloudProviderConfig.kt` içindeki `ACTIVE_CLOUD_PROVIDER` değerini

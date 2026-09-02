@@ -124,6 +124,15 @@ class GeminiTaskBreakdownProvider(
         // Görev parçalama kısa/ucuz bir çağrı; flash-lite ücretsiz katmanda en yüksek dakika başı
         // istek limitine sahip modellerden biri, bu iş için fazlasıyla yeterli (Claude Haiku'nun
         // buradaki rolüyle aynı gerekçe).
-        private const val MODEL_ID = "gemini-2.5-flash-lite"
+        //
+        // 2026-09-02 DÜZELTME: "gemini-2.5-flash-lite" gerçek cihaz testinde HTTP 404 ile
+        // başarısız oldu. `models` list endpoint'i bu modeli hâlâ katalogda gösteriyor ama gerçek
+        // bir generateContent çağrısı şu hatayı döndürüyor: "This model
+        // models/gemini-2.5-flash-lite is no longer available to new users. Please update your
+        // code to use models/gemini-3.5-flash-lite..." — yani model KATALOGDA görünse bile YENİ
+        // API anahtarları için generateContent'te kullanılamıyor (kademeli sunum kısıtlaması).
+        // gemini-3.5-flash-lite gerçek anahtarla doğrudan curl ile doğrulandı (HTTP 200, kaliteli
+        // Türkçe JSON yanıt) — bkz. CLAUDE.md "Yeni Kararlar".
+        private const val MODEL_ID = "gemini-3.5-flash-lite"
     }
 }
