@@ -288,3 +288,49 @@ bırakmak yerine açıkça bildirmek) uygulandı. **Cihazda gerçek bir çalış
 
 Detaylar TESTING.md'de değişmedi (§ 6.2 hâlâ geçerli) — sadece model ID ve bağımlılık listesi
 güncellendi. Diğer 3 bekleyen karara (polling, isMonitoring, RevenueCat) DOKUNULMADI.
+
+### 2026-09-02 — HATA 3'ün GERÇEK kök nedeni (önceki teşhis YANLIŞTI, düzeltme)
+**Önceki oturumdaki "androidx.test:runner'ı açıkça bildirmek manifest'i düzeltti" teşhisi
+YANLIŞTI.** Kullanıcı düzeltmeyi gerçek cihazda tekrar denedi, AYNI hata devam etti. Bu sefer
+tahmin edilmedi — `app/build/outputs/androidTest-results/connected/debug/TEST-V2247 - 15-_app-.xml`
+ve aynı klasördeki `testlog/test-results.log` dosyaları okunup "Failed to instantiate test runner
+class..." satırının ALTINDAKİ TAM `Caused by:` zinciri çıkarıldı. Gerçek kök neden:
+
+```
+Caused by: org.junit.runners.model.InvalidTestClassError: Invalid test class
+'com.ardatuncay.focusassist.ui.breakdown.TaskBreakdownFlowRealApiUiTest':
+1. Method taskBreakdownFlow_showsCloudBadge_afterRealGeminiCall() should be void
+```
+
+**Kesin sebep**: `TaskBreakdownFlowRealApiUiTest.kt`'deki `@Test` metodu
+`fun taskBreakdownFlow_showsCloudBadge_afterRealGeminiCall() = runBlocking { ... }` şeklinde bir
+İFADE GÖVDESİYDİ, ve `runBlocking` bloğunun SON ifadesi
+`composeTestRule.onNodeWithText("Bulut önerisi").assertIsDisplayed()` idi — bu, Compose test
+API'sinde `Unit` DEĞİL `SemanticsNodeInteraction` döndürüyor (zincirleme için). Bu yüzden
+`runBlocking`'in tip parametresi `SemanticsNodeInteraction` olarak çıkarıldı, metodun kendisi de
+`Unit` yerine bu tipi döndürür oldu — JUnit4'ün `@Test` metotları `void` olmalı kuralını ihlal etti.
+JUnit bunu `InvalidTestClassError` olarak fırlattı, bu da `AndroidJUnit4ClassRunner`'ın constructor'ını
+patlattı, bu da androidx.test'in genel/yanıltıcı "Failed to instantiate test runner class..." üst
+seviye mesajıyla sarmalandı. **`GeminiTaskBreakdownProviderRealApiTest`'in tüm `@Test` metotları aynı
+`= runBlocking { ... }` desenini kullanıyor ama HEPSİNİN son ifadesi zaten `assertEquals`/`assertTrue`
+gibi gerçekten `Unit` döndüren çağrılar — bu yüzden SADECE bu bir dosya etkilendi, provider testleri
+hiç sorunsuzdu (kullanıcının da doğruladığı gibi 8 testten 7'si zaten geçiyordu).**
+
+**Düzeltme**: `fun taskBreakdownFlow_showsCloudBadge_afterRealGeminiCall(): Unit = runBlocking { ... }`
+— dönüş tipi AÇIKÇA `Unit` olarak bildirildi. Kotlin, dönüş tipi açıkça `Unit` olarak bildirilen bir
+ifade-gövdeli fonksiyonda, gövdenin gerçek değerini (Unit olmasa bile) sessizce atar — standart,
+derlenen bir çözüm.
+
+**Önceki "manifest diff güçlü kanıt" teşhisi neden yanlış yönlendirdi**: `androidx.test:runner`'ı
+açıkça bildirmek gerçekten de merge edilmiş manifest'i değiştirdi (bu gözlem doğruydu) — ama bu
+değişiklik OLAYLA NEDENSEL OLARAK İLİŞKİLİ DEĞİLDİ, sadece EŞ ZAMANLIYDI. Gerçek hata JUnit4'ün test
+sınıfını DOĞRULAMA aşamasında (sınıf zaten yüklenmiş, sadece metot imzası geçersiz) oluşuyordu — bir
+manifest/classloading sorunu hiç değildi. Ders: "bir değişiklik yapınca beklenmedik bir yan etki
+gözlemlendi" gözlemi, o yan etkinin ASIL NEDEN olduğu anlamına gelmez — kesin kanıt için her zaman
+gerçek stack trace'in TAMAMI (Caused by zinciri dahil) okunmalı, üstteki özet mesajın kendisi asla
+yeterli değil (androidx.test bu üst mesajı HER TÜR runner-oluşturma hatası için aynı şekilde sarmalıyor).
+`androidx.test:runner` bağımlılığı zararsız/iyi bir pratik olduğu için GERİ ALINMADI ama artık "hata
+düzeltmesi" olarak değil, sadece genel bir netleştirme olarak anlaşılmalı.
+
+Bu oturumda cihaz olmadığı için sadece `./gradlew assembleDebugAndroidTest` ile derlendiği doğrulandı
+— **kullanıcının `connectedDebugAndroidTest`'i tekrar çalıştırıp gerçek sonucu görmesi gerekiyor.**
