@@ -475,6 +475,81 @@ kesinlik seviyesi — okuyucu bunu karıştırmasın). Sadece `surfaceContainer`
 ve `error` (bu oturumda) GERÇEK cihazda görsel olarak da doğrulandı, çünkü ikisi de doğrudan uygulama
 kodunda referans edilen, kanıtlanmış görünür sızıntılardı.
 
+### 2026-09-05 — Görevlerim + Odak Modu'nun mockup'a göre yapısal yeniden tasarımı (otonom oturum)
+Bu, aynı gün içindeki 8-görevlik renk/davranış düzeltme turunun (aşağıdaki bölüm) HEMEN ARDINDAN,
+kullanıcının "bu tasarımı hâlâ hiçbir yerde görmedim, tamamen aynı tarzda istiyorum" geri bildirimiyle
+başladı. Kök neden: önceki turlar (bu gün dahil) mockup'ı sadece RENK/DAVRANIŞ seviyesinde
+karşılaştırmıştı — `design-reference/extracted/FocusAssist Screens.dc.html`'in HAM CSS/HTML'i bu
+oturumda İLK KEZ satır satır okunup gerçek koda karşı YAPISAL olarak karşılaştırıldı, bu da rengin
+ötesinde iki gerçek boşluk ortaya çıkardı: (1) Görevlerim'in kart yapısı (checkbox şekli, mikro adım
+çipleri, FAB konumu) mockup'la hiç eşleşmiyordu; (2) Odak Modu'nun aktif ekranında mockup'ta 3 kontrol
+(duraklat/pil/oynat) vardı ama uygulamada pause/resume kavramı HİÇ YOKTU. İkisi de ürün kararı
+gerektirdiği için `AskUserQuestion` ile netleştirildi, sonra uygulandı.
+
+**Karar 1 (kullanıcı onayı)**: Pause/resume GERÇEKTEN eklenecek (sahte/işlevsiz buton YOK).
+**Karar 2 (kullanıcı onayı)**: Mikro adım çipleri, önbellekte VARSA listede gösterilecek — yeni bir
+AI çağrısı tetiklenmeyecek, sparkle ikonu (yeni bölme başlatmak için) kalacak.
+
+**Görevlerim yeniden tasarımı** — `TaskListScreen.kt`, `TaskListViewModel.kt`,
+`TaskBreakdownRepository.kt`:
+- `TaskCheckbox`: Material'ın kare/checkmark'lı `Checkbox`'ı TAMAMEN kaldırıldı, yerine mockup'taki
+  gibi dolu (tamamlandı, `colorScheme.primary` dolgu) / halka (tamamlanmadı, `colorScheme.outline`
+  2dp border) bir daire — `toggleable(role = Role.Checkbox)` ile erişilebilirlik korunarak.
+- `TaskBreakdownRepository.findCached(taskTitle)` eklendi — mevcut `getBreakdown()`'a HİÇ
+  dokunulmadı, sadece önbellekte (`TaskBreakdownCacheDao`) bir sonuç varsa onu döner, yoksa null;
+  provider'a hiç gitmez. `TaskListViewModel.cachedSteps: StateFlow<Map<Long, List<MicroStep>>>`
+  bunu `tasks` akışıyla birleştirip her görev için (task.id -> adımlar) eşlemesi expose ediyor.
+  `TaskRow` bu adımları VARSA `FlowRow` içinde mockup'taki gibi amber/periwinkle çerçeveli,
+  dolgu­suz pill çipler olarak, başlığın hemen altında, SABİT/her zaman görünür şekilde gösteriyor.
+- Silme artık ayrı bir `IconButton` değil, `SwipeToDismissBox` ile sağa kaydırma (arkada
+  `errorContainer` zeminli bir çöp kutusu ikonu beliriyor) — mockup'ta kartta hiç silme ikonu yok,
+  bu şekilde kart sade kalırken silme işlevi korunuyor.
+- "+ Görev ekle": `Scaffold`'ın `floatingActionButton`'ı (köşede yüzen `ExtendedFloatingActionButton`)
+  TAMAMEN kaldırıldı, yerine `LazyColumn`'un ALTINA, `Column` içinde ortalanmış sabit bir pill
+  `Button` — mockup'ta buton hep bu şekilde. Aynı `testTag("add_task_fab")` korundu (mevcut
+  `TaskBreakdownFlowRealApiUiTest` bozulmasın diye).
+- **Cihazda GERÇEKTEN doğrulandı** (tahmin değil): bir görev eklendi, sparkle ile bölündü (yerel
+  kural motoru — "Çevrimdışı öneri"), Görevlerim'e dönüldüğünde 3 adımın hepsi çip olarak kartta
+  göründü (ekran görüntüsü), sağa kaydırılarak silindi (liste tekrar boşaldı, ekran görüntüsüyle
+  doğrulandı).
+
+**Odak Modu — gerçek pause/resume + molaya atlama** — `FocusViewModel.kt`, `FocusScreen.kt`,
+`TimerStateEntity.kt`, `TimerStateReconstructor.kt`, `TimerStateRepository.kt`:
+- Üç kontrol, üçü de GERÇEK: sol daire = **Durdur** (mevcut erken-durdurma akışı, `stopMonitoring()`,
+  DAVRANIŞI DEĞİŞMEDİ), orta pil = **Duraklat/Devam et** (YENİ, `pauseTimer()`/`resumeTimer()`),
+  sağ daire = **Molaya atla** (YENİ, `skipToBreak()`). SADECE FOCUS fazında gösteriliyor — BREAK
+  fazı hâlâ eski tek-buton "Molayı bitir" UI'ını kullanıyor (bir molayı "duraklatmak" ürün olarak
+  bir şey ifade etmiyor, kapsam dışı bırakıldı, kullanıcı sorusunda da bu şekilde çerçevelenmedi).
+- `skipToBreak()` doğal tamamlanmayla TAMAMEN AYNI yolu izliyor (`onFocusPhaseCompleted()` +
+  `FocusTimerEngine.advancePhaseIfFinished(current.copy(remainingMillis = 0))`) — `FocusTimerEngine`'e
+  HİÇ dokunulmadı, sadece kalan süreyi beklemeden tetikleniyor. Erken atlandığı için WorkManager'daki
+  "Mola bitti" işi de yeni BREAK'in TAM süresine göre yeniden kuyruğa alınıyor (aksi halde orijinal
+  oturum-başı zamanlanmış iş yanlış anda ateşlerdi).
+- **Pause/resume kalıcılığı** (en riskli kısım): `TimerStateEntity`'ye `isPaused`/
+  `pausedRemainingMillis` eklendi (Room v7→v8, yine `fallbackToDestructiveMigration` — v1 henüz
+  yayınlanmadı). `TimerStateReconstructor.reconstruct()` artık `isPaused=true` iken duvar saatine
+  HİÇ bakmıyor, sabit `pausedRemainingMillis`'i döndürüyor — aksi halde duraklatılmış süre de "geçmiş"
+  sayılıp kullanıcı geri döndüğünde beklenenden çok daha az süre kalmış görünürdü. `resumeTimer()`
+  kalıcı anchor'ı (`phaseStartedAtMillis`) "şimdi - o ana kadar geçen süre" olacak şekilde YENİDEN
+  yazıyor — bu sayede duraklatma + resume sonrası bir process-death restore'u da doğru kalıyor
+  (reconstructor'ın "şimdi - başlangıç" hesabı, duraklatılan süreyi anchor kaymasıyla otomatik
+  dışarıda bırakıyor). Duraklatınca `FocusMonitorService` de durduruluyor (kullanıcı gerçek bir mola
+  veriyor, dikkat dağınıklığı bildirimi almamalı) ve bekleyen `BreakOverWorker` iptal ediliyor;
+  resume'da kalan gerçek süreye (`remainingMillis + breakMillis`) göre YENİDEN kuyruğa alınıyor.
+- Yeni unit testler (`TimerStateReconstructorTest`): paused iken devasa bir `nowMillis` verilse bile
+  sonucun HİÇ etkilenmediği, ve `pausedRemainingMillis == null` durumunda tam faz süresine düştüğü
+  doğrulandı.
+- **Cihazda GERÇEKTEN doğrulandı** (`QuickTestMode` debug broadcast'iyle hızlandırılmış sürelerle):
+  Duraklat'a basınca süre GERÇEKTEN dondu (4 saniye ara ile alınan iki ekran görüntüsünde "0:03"
+  değişmedi, buton "Devam et"e döndü) — Devam et'e basınca kaldığı yerden saymaya devam etti. Skip
+  ikonuna basınca FOCUS'tan (0:57 kalan) anında BREAK'e (dolu periwinkle halka, "Sıradaki: Odak",
+  "Mola" rozeti) geçti, `BreakOverWorker` yeniden zamanlama çökmedi.
+
+**Bilinen sınırlama (bilinçli, kapsam dışı)**: BREAK fazında duraklatma YOK — sadece "Molayı bitir"
+var, DEĞİŞMEDİ. Odak süresi/mola süresi Ayarlar'daki slider'lar hâlâ mockup'ın statik "25 dk" satırından
+FARKLI (ayarlanabilir) — bu Faz 4'ten kalma BİLİNÇLİ bir iyileştirme, mockup'a GERİ ALINMADI (bkz.
+research-report.md, Tiimo'nun ayarlanamayan mola şikayeti).
+
 ### 2026-09-05 — design-mockup karşılaştırma turu + 8 farkın düzeltilmesi (otonom oturum)
 Amaç: `design-reference/screenshots/` altına yüklenen Claude Design mockup görsellerini (Açık +
 Koyu tema, 5 ekran) hem kodla hem (bağlı cihaz olduğu için) gerçek uygulamayla karşılaştırıp bir
