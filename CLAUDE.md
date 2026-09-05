@@ -550,6 +550,28 @@ var, DEĞİŞMEDİ. Odak süresi/mola süresi Ayarlar'daki slider'lar hâlâ moc
 FARKLI (ayarlanabilir) — bu Faz 4'ten kalma BİLİNÇLİ bir iyileştirme, mockup'a GERİ ALINMADI (bkz.
 research-report.md, Tiimo'nun ayarlanamayan mola şikayeti).
 
+**Düzeltme (aynı gün, kullanıcı geri bildirimiyle)**: Yukarıdaki ilk versiyonda iki yerde "gerçek
+işlevsellik" "görsel birebirlik"ten önceliklendirilmişti (sparkle ikonu her zaman kalsın, Odak
+ikonları semantik olarak Durdur/Skip'e atansın diye mockup'ın bars/triangle glifleri kullanılmadı).
+Kullanıcı açıkça "sadece görevlerden ziyade görünüş olarak aynı durmasını istiyorum" dedi — öncelik
+sırası TERS ÇEVRİLDİ:
+- Görevlerim: sparkle `IconButton` TAMAMEN kaldırıldı — kart artık mockup'taki gibi HİÇ ikon
+  içermiyor. Bölme tetikleme artık görev metnine (`Modifier.clickable`) dokunarak yapılıyor, aynı
+  `testTag("breakdown_button_${task.id}")` o clickable'a taşındı (mevcut `TaskBreakdownFlowRealApiUiTest`
+  bozulmadı).
+- Odak Modu: sol daire artık GERÇEKTEN mockup'ın duraklat/oynat ikonunu gösteriyor (`Icons.Filled.Pause`
+  ↔ `Icons.Filled.PlayArrow`, duruma göre) ve orta pille AYNI gerçek pause/resume eylemini tetikliyor —
+  iki farklı görünüm, tek dürüst eylem, "yanlış ikon" değil. "Durdur" (erken bitirme) bu satırdan
+  çıkarılıp satırın ALTINA küçük bir `TextButton` olarak taşındı ki 3 öğeli satır (bars daire / Duraklat
+  pili / skip daire) görsel olarak mockup'la birebir kalsın.
+- **Cihazda GERÇEKTEN doğrulandı**: kart tamamen ikonsuz (ekran görüntüsü), görev metnine dokununca
+  bölme ekranı açıldı, Odak kontrol satırı mockup'ın bars/triangle ikon çiftiyle eşleşti, alttaki
+  "Odak modunu durdur" bağlantısı oturumu doğru şekilde bitirdi (session summary göründü).
+- **Ders**: "mockup'a aynı tarzda" isteği, işlev-atama sırasında ortaya çıkan "hangi ikon hangi
+  eylemi temsil etmeli" gibi ikincil tasarım kararlarından önce gelir — bu tür kararlar netleşmeden
+  varsayılan olarak GÖRSEL BİREBİRLİK tercih edilmeli, gerekirse ikincil bir eylem (bu örnekte
+  "Durdur") satırın dışına, daha az göze çarpan bir yere taşınarak.
+
 ### 2026-09-05 — design-mockup karşılaştırma turu + 8 farkın düzeltilmesi (otonom oturum)
 Amaç: `design-reference/screenshots/` altına yüklenen Claude Design mockup görsellerini (Açık +
 Koyu tema, 5 ekran) hem kodla hem (bağlı cihaz olduğu için) gerçek uygulamayla karşılaştırıp bir
