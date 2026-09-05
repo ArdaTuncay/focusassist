@@ -474,3 +474,88 @@ doğrulanmadı (bu, `surfaceContainer` ve `error` için yapılan gerçek cihaz d
 kesinlik seviyesi — okuyucu bunu karıştırmasın). Sadece `surfaceContainer` ailesi (önceki oturumda)
 ve `error` (bu oturumda) GERÇEK cihazda görsel olarak da doğrulandı, çünkü ikisi de doğrudan uygulama
 kodunda referans edilen, kanıtlanmış görünür sızıntılardı.
+
+### 2026-09-05 — design-mockup karşılaştırma turu + 8 farkın düzeltilmesi (otonom oturum)
+Amaç: `design-reference/screenshots/` altına yüklenen Claude Design mockup görsellerini (Açık +
+Koyu tema, 5 ekran) hem kodla hem (bağlı cihaz olduğu için) gerçek uygulamayla karşılaştırıp bir
+fark listesi çıkarmak, sonra kullanıcının netleştirdiği 8 maddeyi düzeltmek. Karşılaştırma turunda
+bulunan MASKOT RENK SIZINTISI cihazda piksel örneklemesiyle (PowerShell `System.Drawing.Bitmap.
+GetPixel`) KANITLANDI — tahmin değil, gerçek bir bugdu.
+
+**GÖREV 1 — maskot `-night` qualifier sızıntısı (en öncelikli, gerçek bug)**: 2026-09-02'deki
+"Marka tema sistemi" oturumunda maskot vector drawable'ları `drawable-night/` qualifier'ıyla
+ayrılmıştı — bu, Android'in GERÇEK sistem koyu mod ayarına göre seçim yapması demekti,
+2026-09-03'te eklenen `ThemePreference` override'ına göre DEĞİL. İki özellik birbirini
+göz ardı ediyordu. **Kanıt**: sistem koyu modda iken uygulama içinden "Açık" zorlanmışken Odak
+ekranındaki maskot piksel rengi `#E3B15C` (DarkFocusAccent) çıktı, olması gereken `#D9A441`
+(LightFocusAccent) yerine — arka plan/buton rengi doğru şekilde `#D9A441`/`#FAFAF7` idi, sadece
+maskot yanlıştı. Düzeltme: 5 `drawable-night/ic_mascot_*.xml` dosyası `_dark` son ekiyle TEK bir
+`drawable/` klasörüne taşındı (`git mv`, `-night` klasörü tamamen kalktı), `Theme.kt`'ye
+`LocalDarkTheme` (staticCompositionLocalOf) + `mascotDrawable(light, dark)` composable helper'ı
+eklendi — seçim artık `resolveDarkTheme()`'in döndürdüğü GERÇEK etkin temaya göre, composable
+içinde yapılıyor. **Cihazda İKİ ÇELİŞKİLİ SENARYODA da doğrulandı**: (a) sistem koyu + app "Açık" →
+mascot `#D9A441`, buton `#D9A441` (eşleşti); (b) sistem açık + app "Koyu" → mascot `#E3B15C`,
+buton `#E3B15C`, arka plan `#211E1A` (eşleşti). Her iki senaryo da piksel-kesin eşleşme verdi.
+
+**GÖREV 2 — kullanılmayan renk token'ları bağlandı**: `LightToggleTrackOff`/`DarkToggleTrackOff`
+artık `focusAssistSwitchColors()` (Theme.kt) üzerinden TÜM `Switch` bileşenlerinin (Ayarlar'daki
+"Dikkat dağınıklığı bildirimleri" + Paywall'daki debug "Test modu" toggle'ı) `uncheckedTrackColor`'ına
+bağlı. `LightFocusBadgeText`/`LightBreakBadgeText` artık FocusScreen'deki `PhaseBadge`'in metin
+rengine bağlı — **ama SADECE açık temada**: koyu tema için mockup'tan hiç ayrı bir token extract
+edilmemişti (2026-09-02 notunda da böyle), bu oturumda mockup'ın koyu tema rozet pikselleri
+örneklendi (`#E2B162`) ve zaten mevcut `DarkFocusAccent`e (`#E3B15C`) pratikte eşit çıktı — bu
+yüzden koyu temada davranış BİLİNÇLİ OLARAK değiştirilmedi (uydurma bir hex değeri kullanmak yerine).
+
+**GÖREV 3 — Ayarlar'da seçili satır vurgusu**: `ToneRow`/`ThemeRow`/`CooldownRow` (üçü de aynı
+RadioButton+Row deseni) artık ortak bir `SelectableSettingsRow` composable'ı kullanıyor — seçili
+satırın etrafına `MaterialTheme.shapes.extraSmall` (10dp, Shape.kt'de tam bu amaç için tanımlıydı
+ama hiç kullanılmamıştı) şeklinde amber/toprak tonlu (`selectableRowHighlight()`, %18 alfa) bir
+vurgu arka planı eklendi. **Cihazda GERÇEKTEN doğrulandı**: hem "Bildirim sıklığı" hem "Görünüm"
+bölümlerinde seçili satırın etrafında beklenen highlight pill'i göründü (ekran görüntüsü alındı).
+
+**GÖREV 4 — konfeti dağılımı**: Konfeti noktaları eskiden kartın 4 köşesine `Modifier.align()` +
+küçük `offset()` ile iğnelenmişti (kartın gerçek boyutuna bağımlı, sıkışık görünüyordu). Artık
+`Dialog(properties = DialogProperties(usePlatformDefaultWidth = false))` ile TAM EKRAN boyutu
+alınıyor, konfeti `BiasAlignment` ile bu tam ekran `Box`'a göre (kartın boyutundan TAMAMEN
+bağımsız) mockup'taki gibi kartın ÜSTÜNDEKİ dimmed alana yayılmış şekilde konumlanıyor. **Cihazda
+GERÇEKTEN tetiklenip doğrulandı** (bir görev tamamlanıp modal açıldı, ekran görüntüsü alındı).
+
+**GÖREV 5 — "Kapat" butonu ters kontrast**: Mockup'ta bu buton diğer amber CTA'lardan (Başla/
+Duraklat) kasıtlı olarak farklıydı (açık temada siyah zemin + beyaz metin, koyu temada beyaz/krem
+zemin + koyu metin) — kod varsayılan amber `Button` kullanıyordu. `Theme.kt`'ye
+`inverseButtonContainerColor()`/`inverseButtonContentColor()` eklendi — M3'ün kendi
+`inverseSurface`/`inverseOnSurface` rolleri BİLEREK kullanılmadı (Baseline'ın kendi ters rengi bu
+projenin markasıyla ilgisiz, mor tabanlı bir ton üretirdi), bunun yerine `onBackground`/
+`background`'ın kendisi ters çevrilerek marka paletiyle tutarlı gerçek bir "invert" elde edildi.
+
+**GÖREV 6 — ilerleme halkası yönü DEĞİŞTİRİLDİ (bilinçli davranış değişikliği)**:
+`TimerState.progressFraction` eskiden `elapsed/total` (boş başlayıp dolan halka) idi, artık
+`remaining/total` (dolu başlayıp süre azaldıkça azalan, geri sayım/tükenme hissi — kullanıcı
+talimatıyla onaylandı). `CircularTimerView`'a hiç dokunulmadı (zaten var olan `progressFraction`'ı
+okuyordu). Testler güncellendi: `%50 geçti -> 0.5f` testi simetrik olduğu için yönü kanıtlamıyordu,
+asimetrik bir orana (`%80 geçti -> 0.2f kaldı`) değiştirildi + ayrı bir "başta 1f, bitişte 0f" testi
+eklendi. **Cihazda `QuickTestMode` (debug-only broadcast, `ENABLE_QUICK_TEST` +
+`focus_seconds`/`break_seconds` extra'ları) ile GERÇEKTEN doğrulandı**: 20 saniyelik bir FOCUS
+oturumunda halka DOLU başlayıp süre geçtikçe küçük bir dilim halinde eksildi (ekran görüntüsü); 6
+saniyelik bir FOCUS'un son saniyesinde halka neredeyse tamamen boşalmış hâldeydi.
+
+**GÖREV 7 — rozet metni kısaltıldı + halka içi "sıradaki faz" bilgisi**: `focus_phase_focus_label`/
+`focus_phase_break_label` string'leri "Odaklanıyorsun"/"Mola zamanı"den "Odak"/"Mola"ya kısaltıldı.
+`CircularTimerView`'ın halka içindeki ikinci satırı (parametre adı `phaseLabel` → `secondaryLabel`
+olarak yeniden adlandırıldı) artık GEÇERLİ fazı tekrarlamıyor (rozetle aynı metin, gereksizdi) —
+yeni `focus_next_phase_format` ("Sıradaki: %1$s") string'iyle SIRADAKİ fazı gösteriyor.
+**Cihazda GERÇEKTEN doğrulandı**: `QuickTestMode` ile hem FOCUS fazında ("Odak" rozeti + "Sıradaki:
+Mola") hem BREAK fazında ("Mola" rozeti + "Sıradaki: Odak") ekran görüntüsüyle kanıtlandı — ikisi de
+beklenen metni gösterdi.
+
+**Öngörülemeyen bir engel**: `QuickTestMode` broadcast'i ilk denemede (paket adı hedeflenmeden,
+`-p` bayrağı olmadan) sessizce hiçbir etki yaratmadı — Android 8+'ta implicit broadcast'ler
+uygulamaya ulaşmıyor, `-p com.ardatuncay.focusassist` eklenince (dosyanın kendi doc-comment'inde
+zaten belgelenmiş komut) çalıştı. Bu bir kod hatası değildi, sadece ilk komutumun eksikliğiydi.
+
+**Test/temizlik notu**: Karşılaştırma turunda oluşturulan bir test görevi ("Test") YANLIŞLIKLA
+silinmeden bırakılmıştı (önceki oturumun sonunda silindiği varsayılmış ama görsel olarak
+DOĞRULANMAMIŞTI) — bu oturumun başında fark edilip gerçekten silindi (bu sefer boş liste ekran
+görüntüsüyle doğrulandı). Ders: bir temizlik adımının sonucu HER ZAMAN görsel olarak doğrulanmalı,
+"tıkladım, çalışmış olmalı" varsayımı yeterli değil. Oturum sonunda tema tercihi "Sistem"e, sistem
+koyu mod ayarı orijinal durumuna (`yes`) geri alındı — cihaz oturum başındaki hâliyle bırakıldı.
