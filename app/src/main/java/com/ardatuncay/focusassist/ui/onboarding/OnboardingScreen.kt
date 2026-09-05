@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
 import com.ardatuncay.focusassist.domain.breakdown.MicroStep
+import com.ardatuncay.focusassist.ui.theme.mascotDrawable
 
 /**
  * 3 ekranlı, kısa bir onboarding (roadmap.md Faz 5): karmaşık bir pager kütüphanesi/animasyon
@@ -100,7 +101,9 @@ private fun WelcomeStep(onContinue: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_mascot_onboarding),
+            painter = painterResource(
+                mascotDrawable(light = R.drawable.ic_mascot_onboarding, dark = R.drawable.ic_mascot_onboarding_dark)
+            ),
             contentDescription = null,
             modifier = Modifier.size(84.dp)
         )
