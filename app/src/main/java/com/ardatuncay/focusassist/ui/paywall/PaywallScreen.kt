@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
 import com.ardatuncay.focusassist.domain.billing.SubscriptionTier
+import com.ardatuncay.focusassist.ui.theme.focusAssistSwitchColors
 
 // Faz 5 karar: fiyatlar henüz gerçek RevenueCat ürünlerinden gelmiyor (bkz. CLAUDE.md), placeholder
 // olarak sabitlendi. Gerçek ürünler tanımlandığında bunun yerine offering.annual/.lifetime
@@ -144,7 +145,11 @@ private fun DebugPremiumToggle(checked: Boolean, onCheckedChange: (Boolean) -> U
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(R.string.paywall_debug_toggle_premium))
-            Switch(checked = checked, onCheckedChange = onCheckedChange)
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = focusAssistSwitchColors()
+            )
         }
     }
 }
