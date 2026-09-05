@@ -15,10 +15,24 @@ object TimerStateReconstructor {
         phaseStartedAtMillis: Long,
         focusDurationMillis: Long,
         breakDurationMillis: Long,
+        isPaused: Boolean = false,
+        pausedRemainingMillis: Long? = null,
         nowMillis: Long = System.currentTimeMillis()
     ): TimerState? {
-        val elapsed = (nowMillis - phaseStartedAtMillis).coerceAtLeast(0)
         val phaseDuration = if (persistedPhase == TimerPhase.FOCUS) focusDurationMillis else breakDurationMillis
+
+        // design-mockup karşılaştırma turu: duraklatılmışken duvar saatine HİÇ bakılmıyor — aksi
+        // halde duraklatılmış süre de "geçmiş" sayılır, kullanıcı geri döndüğünde zamanlayıcı
+        // duraklatmadan önce olduğundan çok daha az kalan süreyle karşılaşırdı.
+        if (isPaused) {
+            return TimerState(
+                phase = persistedPhase,
+                totalDurationMillis = phaseDuration,
+                remainingMillis = (pausedRemainingMillis ?: phaseDuration).coerceIn(0, phaseDuration)
+            )
+        }
+
+        val elapsed = (nowMillis - phaseStartedAtMillis).coerceAtLeast(0)
 
         if (elapsed < phaseDuration) {
             return TimerState(

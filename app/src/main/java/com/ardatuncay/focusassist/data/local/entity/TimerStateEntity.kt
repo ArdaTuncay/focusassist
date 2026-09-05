@@ -16,7 +16,14 @@ data class TimerStateEntity(
     val phase: String, // TimerPhase.name
     val phaseStartedAtMillis: Long,
     val focusDurationMillis: Long,
-    val breakDurationMillis: Long
+    val breakDurationMillis: Long,
+    // design-mockup karşılaştırma turu (2026-09-05): gerçek pause/resume desteği. Paused iken
+    // TimerStateReconstructor artık duvar saatine hiç bakmıyor (aksi halde duraklatılmış süre de
+    // "geçmiş" sayılırdı) — sabit [pausedRemainingMillis]'i döndürüyor. Resume'da phaseStartedAtMillis
+    // "şimdi - o ana kadar geçen süre" olacak şekilde YENİDEN yazılıyor (bkz. FocusViewModel.resumeTimer),
+    // bu yüzden duraklatma sonrası restore'lar da doğru kalıyor.
+    val isPaused: Boolean = false,
+    val pausedRemainingMillis: Long? = null
 ) {
     companion object {
         const val SINGLETON_ID = 0

@@ -9,7 +9,8 @@ import com.ardatuncay.focusassist.domain.timer.TimerStateReconstructor
 data class RestoredTimer(
     val state: TimerState,
     val focusDurationMillis: Long,
-    val breakDurationMillis: Long
+    val breakDurationMillis: Long,
+    val isPaused: Boolean
 )
 
 /**
@@ -22,13 +23,22 @@ data class RestoredTimer(
  */
 class TimerStateRepository(private val dao: TimerStateDao) {
 
-    suspend fun save(phase: TimerPhase, phaseStartedAtMillis: Long, focusDurationMillis: Long, breakDurationMillis: Long) {
+    suspend fun save(
+        phase: TimerPhase,
+        phaseStartedAtMillis: Long,
+        focusDurationMillis: Long,
+        breakDurationMillis: Long,
+        isPaused: Boolean = false,
+        pausedRemainingMillis: Long? = null
+    ) {
         dao.upsert(
             TimerStateEntity(
                 phase = phase.name,
                 phaseStartedAtMillis = phaseStartedAtMillis,
                 focusDurationMillis = focusDurationMillis,
-                breakDurationMillis = breakDurationMillis
+                breakDurationMillis = breakDurationMillis,
+                isPaused = isPaused,
+                pausedRemainingMillis = pausedRemainingMillis
             )
         )
     }
@@ -43,8 +53,10 @@ class TimerStateRepository(private val dao: TimerStateDao) {
             phaseStartedAtMillis = entity.phaseStartedAtMillis,
             focusDurationMillis = entity.focusDurationMillis,
             breakDurationMillis = entity.breakDurationMillis,
+            isPaused = entity.isPaused,
+            pausedRemainingMillis = entity.pausedRemainingMillis,
             nowMillis = nowMillis
         ) ?: return null
-        return RestoredTimer(state, entity.focusDurationMillis, entity.breakDurationMillis)
+        return RestoredTimer(state, entity.focusDurationMillis, entity.breakDurationMillis, entity.isPaused)
     }
 }

@@ -71,6 +71,16 @@ class FocusViewModel(
     private var timerEngine: FocusTimerEngine? = null
     private var tickerJob: Job? = null
 
+    // design-mockup karşılaştırma turu (2026-09-05): gerçek pause/resume. SADECE FOCUS fazında
+    // anlamlı (bir molayı "duraklatmak" ürün olarak bir şey ifade etmiyor) — bkz. pauseTimer().
+    private val _isPaused = MutableStateFlow(false)
+    val isPaused: StateFlow<Boolean> = _isPaused.asStateFlow()
+
+    // pause/resume ve skip'in WorkManager'ı doğru şekilde yeniden zamanlayabilmesi için oturumun
+    // sabit toplam sürelerini saklıyoruz (startTimer/restoreTimerIfNeeded'de set edilir).
+    private var currentFocusMillis: Long = 0L
+    private var currentBreakMillis: Long = 0L
+
     init {
         // DEĞİŞTİRİLMEDİ — bkz. CLAUDE.md "Bekleyen Kararlar".
         viewModelScope.launch {
@@ -109,6 +119,7 @@ class FocusViewModel(
             tickerJob = null
             timerEngine = null
             _timerState.value = null
+            _isPaused.value = false
 
             // Güvenilirlik düzeltmesi: kullanıcı odağı/molayı erken bitirdi — hayalet bir "mola bitti"
             // bildirimi gitmesin diye hem kalıcı state'i hem bekleyen WorkManager işini temizle.
@@ -129,14 +140,97 @@ class FocusViewModel(
         _sessionSummary.value = null
     }
 
+    /**
+     * design-mockup karşılaştırma turu (2026-09-05): gerçek pause. SADECE FOCUS fazında anlamlı —
+     * bir molayı "duraklatmak" ürün olarak bir şey ifade etmiyor (bkz. FocusScreen'in buton satırı).
+     * Duraklatınca dikkat dağınıklığı izleme servisi de DURDURULUYOR (kullanıcı zaten gerçek bir
+     * mola veriyor, bildirim almamalı) ve bekleyen "Mola bitti" WorkManager işi iptal ediliyor —
+     * resume'da, kalan gerçek süreye göre YENİDEN kuyruğa alınacak (aksi halde bildirim, duraklatılan
+     * süre kadar ERKEN gelirdi).
+     */
+    fun pauseTimer() {
+        val current = _timerState.value ?: return
+        if (current.phase != TimerPhase.FOCUS || _isPaused.value) return
+        _isPaused.value = true
+        FocusMonitorService.stop(getApplication())
+        _isMonitoring.value = false
+        BreakOverWorker.cancel(getApplication())
+        viewModelScope.launch {
+            timerStateRepository.save(
+                phase = current.phase,
+                phaseStartedAtMillis = System.currentTimeMillis(), // paused iken kullanılmıyor
+                focusDurationMillis = currentFocusMillis,
+                breakDurationMillis = currentBreakMillis,
+                isPaused = true,
+                pausedRemainingMillis = current.remainingMillis
+            )
+        }
+    }
+
+    fun resumeTimer() {
+        val current = _timerState.value ?: return
+        if (!_isPaused.value) return
+        _isPaused.value = false
+        FocusMonitorService.start(getApplication())
+        _isMonitoring.value = true
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val elapsedSoFar = current.totalDurationMillis - current.remainingMillis
+            // Kalıcı anchor'ı ŞİMDİYE göre YENİDEN yaz — reconstruct() "şimdi - başlangıç" hesabını
+            // yapacağı için bu yeni anchor, duraklatılan süreyi tamamen dışarıda bırakıyor.
+            timerStateRepository.save(
+                phase = current.phase,
+                phaseStartedAtMillis = now - elapsedSoFar,
+                focusDurationMillis = currentFocusMillis,
+                breakDurationMillis = currentBreakMillis,
+                isPaused = false,
+                pausedRemainingMillis = null
+            )
+            // "Mola bitti" bildirimi, ŞİMDİDEN itibaren kalan gerçek süreye göre yeniden kuyruğa alınıyor.
+            BreakOverWorker.schedule(getApplication(), current.remainingMillis + currentBreakMillis)
+        }
+    }
+
+    /**
+     * design-mockup karşılaştırma turu: kullanıcı odak fazını erken bitirip molaya geçmek istediğinde
+     * (mockup'taki "skip" ikonu). Doğal tamamlanmayla AYNI yolu izliyor (`onFocusPhaseCompleted` +
+     * `advancePhaseIfFinished`) — sadece kalan süreyi beklemeden tetikleniyor. Sadece FOCUS fazında
+     * anlamlı; molayı manuel bitirmek zaten mevcut "Molayı bitir" butonuyla yapılıyor.
+     */
+    fun skipToBreak() {
+        val engine = timerEngine ?: return
+        val current = _timerState.value ?: return
+        if (current.phase != TimerPhase.FOCUS) return
+        viewModelScope.launch {
+            onFocusPhaseCompleted()
+            val nextState = engine.advancePhaseIfFinished(current.copy(remainingMillis = 0))
+            _timerState.value = nextState
+            _isPaused.value = false
+            val now = System.currentTimeMillis()
+            timerStateRepository.save(
+                phase = nextState.phase,
+                phaseStartedAtMillis = now,
+                focusDurationMillis = currentFocusMillis,
+                breakDurationMillis = currentBreakMillis
+            )
+            // Erken atlandığı için orijinal oturum-başı zamanlanan iş artık yanlış zamanda ateşlerdi —
+            // yeni BREAK'in tam süresine göre YENİDEN kuyruğa alınıyor (ExistingWorkPolicy.REPLACE
+            // zaten eskisinin yerini alıyor, ayrı bir cancel'a gerek yok).
+            BreakOverWorker.schedule(getApplication(), nextState.remainingMillis)
+        }
+    }
+
     private suspend fun startTimer(focusMinutes: Int, breakMinutes: Int) {
         // QuickTestMode SADECE debug build'de dolu olabilir (bkz. QuickTestMode.kt) — normalde
         // (release'de veya debug'da devre dışıyken) bu her zaman null döner ve davranış değişmez.
         val focusMillis = QuickTestMode.overrideFocusDurationMillis ?: (focusMinutes * 60_000L)
         val breakMillis = QuickTestMode.overrideBreakDurationMillis ?: (breakMinutes * 60_000L)
+        currentFocusMillis = focusMillis
+        currentBreakMillis = breakMillis
         val engine = FocusTimerEngine(focusDurationMillis = focusMillis, breakDurationMillis = breakMillis)
         timerEngine = engine
         _timerState.value = engine.start()
+        _isPaused.value = false
 
         // Güvenilirlik düzeltmesi: kalıcı state'i faz başlangıcında yaz (her tick'te DEĞİL — kalan
         // süre her zaman "şimdi - başlangıç" hesabından türetilebiliyor, bkz. TimerStateReconstructor).
@@ -163,6 +257,11 @@ class FocusViewModel(
                 val now = System.currentTimeMillis()
                 val elapsedSinceLastTick = now - lastTick
                 lastTick = now
+
+                // Duraklatılmışken engine hiç ilerletilmiyor — `lastTick` yine de güncellendiği için
+                // resume'dan sonraki ilk tick normal ~1sn'lik bir fark görecek, duraklatılan sürenin
+                // tamamı birden düşülmeyecek.
+                if (_isPaused.value) continue
 
                 val current = _timerState.value ?: break
                 val ticked = engine.tick(current, elapsedSinceLastTick)
@@ -198,10 +297,19 @@ class FocusViewModel(
             return
         }
 
+        _isPaused.value = restored.isPaused
+        currentFocusMillis = restored.focusDurationMillis
+        currentBreakMillis = restored.breakDurationMillis
+
         if (restored.state.phase == TimerPhase.BREAK) {
             // Odak fazı doğal olarak bitmiş ama uygulama kapalıyken ticker çalışamadığı için Room'daki
             // FocusSession hâlâ açık kalmış olabilir — şimdi sonlandır (endActiveSession no-op-safe).
             focusSessionRepository.endActiveSession()
+            _isMonitoring.value = false
+        } else if (restored.isPaused) {
+            // design-mockup karşılaştırma turu: duraklatılmışken izleme servisi ÇALIŞMIYOR olmalı
+            // (bkz. pauseTimer()) — restore da bu invaryantı korumalı, aksi halde process death
+            // sonrası "duraklatılmış" bir oturum sessizce yeniden izlemeye başlardı.
             _isMonitoring.value = false
         } else {
             // FOCUS fazında restore ediliyorsa (process fiziksel cihazda öldürülüp yeniden açıldıysa,

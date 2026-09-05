@@ -26,7 +26,7 @@ import com.ardatuncay.focusassist.data.local.entity.UserPreferencesEntity
         DistractorAppEntity::class,
         TimerStateEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

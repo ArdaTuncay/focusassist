@@ -1,12 +1,20 @@
 package com.ardatuncay.focusassist.ui.focus
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -14,6 +22,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -83,13 +94,21 @@ fun FocusScreen(viewModel: FocusViewModel) {
                 PhaseBadge(phase = currentTimerState.phase, label = phaseLabel)
                 PhaseMascot(phase = currentTimerState.phase)
                 CircularTimerView(state = currentTimerState, secondaryLabel = nextPhaseText)
-                val stopLabel = if (currentTimerState.phase == TimerPhase.FOCUS) {
-                    stringResource(R.string.focus_stop)
+                if (currentTimerState.phase == TimerPhase.FOCUS) {
+                    val isPaused by viewModel.isPaused.collectAsState()
+                    FocusControlsRow(
+                        isPaused = isPaused,
+                        onStop = { viewModel.stopMonitoring() },
+                        onPauseResume = { if (isPaused) viewModel.resumeTimer() else viewModel.pauseTimer() },
+                        onSkip = { viewModel.skipToBreak() }
+                    )
                 } else {
-                    stringResource(R.string.focus_skip_break)
-                }
-                Button(onClick = { viewModel.stopMonitoring() }, shape = MaterialTheme.shapes.extraLarge) {
-                    Text(stopLabel)
+                    Button(
+                        onClick = { viewModel.stopMonitoring() },
+                        shape = MaterialTheme.shapes.extraLarge
+                    ) {
+                        Text(stringResource(R.string.focus_skip_break))
+                    }
                 }
             } else {
                 // IDLE: henüz bir odak/mola oturumu başlamamış — ne ODAK'ın uyanık ne MOLA'nın
@@ -178,6 +197,50 @@ private fun PhaseMascot(phase: TimerPhase) {
         contentDescription = null,
         modifier = Modifier.size(64.dp)
     )
+}
+
+/**
+ * GÖREV (design-mockup karşılaştırma turu, 2026-09-05): mockup'ta Odak fazında üç kontrol vardı
+ * ([duraklat ikonu — daire] [Duraklat pili] [oynat ikonu — daire]) ama uygulamada karşılığı hiç
+ * yoktu (tek bir "Odak modunu durdur" butonu). Üç yuvaya da GERÇEK, ayrı bir işlev atandı — hiçbiri
+ * dekoratif/işlevsiz değil: sol daire = durdur (mevcut erken-durdurma akışı, DEĞİŞMEDİ), orta pil =
+ * duraklat/devam et (yeni, FocusViewModel.pause/resumeTimer), sağ daire = molaya atla (yeni,
+ * skipToBreak — kalan süreyi beklemeden doğal tamamlanmayla AYNI yolu izler).
+ */
+@Composable
+private fun FocusControlsRow(
+    isPaused: Boolean,
+    onStop: () -> Unit,
+    onPauseResume: () -> Unit,
+    onSkip: () -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RoundIconButton(onClick = onStop) {
+            Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.focus_stop_cd))
+        }
+        Button(onClick = onPauseResume, shape = MaterialTheme.shapes.extraLarge) {
+            Text(stringResource(if (isPaused) R.string.focus_resume else R.string.focus_pause))
+        }
+        RoundIconButton(onClick = onSkip) {
+            Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.focus_skip_to_break_cd))
+        }
+    }
+}
+
+@Composable
+private fun RoundIconButton(onClick: () -> Unit, icon: @Composable () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(50.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+    ) {
+        icon()
+    }
 }
 
 // menuAnchor() no-arg overload deprecated lehine (MenuAnchorType, enabled) alan overload'a; bu

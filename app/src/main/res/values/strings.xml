@@ -32,6 +32,12 @@
     <string name="focus_start">Odak modunu başlat</string>
     <string name="focus_stop">Odak modunu durdur</string>
     <string name="focus_skip_break">Molayı bitir</string>
+    <string name="focus_pause">Duraklat</string>
+    <string name="focus_resume">Devam et</string>
+    <string name="focus_pause_cd">Duraklat</string>
+    <string name="focus_resume_cd">Devam et</string>
+    <string name="focus_stop_cd">Odak modunu durdur</string>
+    <string name="focus_skip_to_break_cd">Molaya geç</string>
     <string name="focus_task_picker_label">Ne üzerinde çalışıyorsun? (opsiyonel)</string>
     <string name="focus_task_picker_none">Genel odaklanma (görev seçmeden)</string>
     <string name="focus_no_distractors_warning">Henüz dağıtıcı uygulama seçmedin — bildirim gönderilemez. Ayarlar\'dan ekleyebilirsin.</string>

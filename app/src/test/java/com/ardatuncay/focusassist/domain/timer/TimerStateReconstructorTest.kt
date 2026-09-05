@@ -129,5 +129,39 @@ class TimerStateReconstructorTest {
         assertTrue(state != null && !state.isFinished)
     }
 
+    @Test
+    fun `paused state ignores wall clock entirely and returns the frozen remaining time`() {
+        // design-mockup karşılaştırma turu: duraklatılmışken ne kadar duvar-saati zamanı geçtiği
+        // (bu testte kasıtlı olarak devasa bir değer) sonucu HİÇ etkilememeli.
+        val state = TimerStateReconstructor.reconstruct(
+            persistedPhase = TimerPhase.FOCUS,
+            phaseStartedAtMillis = 0L,
+            focusDurationMillis = focusMillis,
+            breakDurationMillis = breakMillis,
+            isPaused = true,
+            pausedRemainingMillis = 7 * 60_000L,
+            nowMillis = focusMillis * 100 // aşırı uzun bir süre geçmiş olsun
+        )
+
+        assertEquals(TimerPhase.FOCUS, state?.phase)
+        assertEquals(7 * 60_000L, state?.remainingMillis)
+        assertTrue(state != null && !state.isFinished)
+    }
+
+    @Test
+    fun `paused state with null pausedRemainingMillis falls back to the full phase duration`() {
+        val state = TimerStateReconstructor.reconstruct(
+            persistedPhase = TimerPhase.BREAK,
+            phaseStartedAtMillis = 0L,
+            focusDurationMillis = focusMillis,
+            breakDurationMillis = breakMillis,
+            isPaused = true,
+            pausedRemainingMillis = null,
+            nowMillis = 60_000L
+        )
+
+        assertEquals(breakMillis, state?.remainingMillis)
+    }
+
     private fun TimeUnitDays(days: Long) = days * 24 * 60 * 60 * 1000
 }
