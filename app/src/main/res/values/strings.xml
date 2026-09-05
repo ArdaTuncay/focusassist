@@ -35,8 +35,9 @@
     <string name="focus_task_picker_label">Ne üzerinde çalışıyorsun? (opsiyonel)</string>
     <string name="focus_task_picker_none">Genel odaklanma (görev seçmeden)</string>
     <string name="focus_no_distractors_warning">Henüz dağıtıcı uygulama seçmedin — bildirim gönderilemez. Ayarlar\'dan ekleyebilirsin.</string>
-    <string name="focus_phase_focus_label">Odaklanıyorsun</string>
-    <string name="focus_phase_break_label">Mola zamanı</string>
+    <string name="focus_phase_focus_label">Odak</string>
+    <string name="focus_phase_break_label">Mola</string>
+    <string name="focus_next_phase_format">Sıradaki: %1$s</string>
     <string name="focus_planned_duration_format">%1$d dakikalık bir odak oturumu başlayacak</string>
 
     <string name="session_summary_title">Oturumu bitirdin</string>

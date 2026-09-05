@@ -35,6 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
 import com.ardatuncay.focusassist.domain.timer.TimerPhase
+import com.ardatuncay.focusassist.ui.theme.breakBadgeTextColor
+import com.ardatuncay.focusassist.ui.theme.focusBadgeTextColor
+import com.ardatuncay.focusassist.ui.theme.mascotDrawable
 
 private const val NO_TASK_SELECTED = "" // dropdown'da "Genel odaklanma" seçeneğini temsil eder
 
@@ -70,14 +73,16 @@ fun FocusScreen(viewModel: FocusViewModel) {
                     Text(stringResource(R.string.focus_grant_usage_access))
                 }
             } else if (currentTimerState != null) {
-                val phaseLabel = if (currentTimerState.phase == TimerPhase.FOCUS) {
-                    stringResource(R.string.focus_phase_focus_label)
-                } else {
-                    stringResource(R.string.focus_phase_break_label)
-                }
+                val focusLabel = stringResource(R.string.focus_phase_focus_label)
+                val breakLabel = stringResource(R.string.focus_phase_break_label)
+                val phaseLabel = if (currentTimerState.phase == TimerPhase.FOCUS) focusLabel else breakLabel
+                // GÖREV 7: halkanın içindeki ikinci satır artık GEÇERLİ fazı tekrarlamıyor (zaten
+                // rozette var) — SIRADAKİ fazı gösteriyor (mockup: "Sıradaki: Mola").
+                val nextPhaseLabel = if (currentTimerState.phase == TimerPhase.FOCUS) breakLabel else focusLabel
+                val nextPhaseText = stringResource(R.string.focus_next_phase_format, nextPhaseLabel)
                 PhaseBadge(phase = currentTimerState.phase, label = phaseLabel)
                 PhaseMascot(phase = currentTimerState.phase)
-                CircularTimerView(state = currentTimerState, phaseLabel = phaseLabel)
+                CircularTimerView(state = currentTimerState, secondaryLabel = nextPhaseText)
                 val stopLabel = if (currentTimerState.phase == TimerPhase.FOCUS) {
                     stringResource(R.string.focus_stop)
                 } else {
@@ -90,7 +95,9 @@ fun FocusScreen(viewModel: FocusViewModel) {
                 // IDLE: henüz bir odak/mola oturumu başlamamış — ne ODAK'ın uyanık ne MOLA'nın
                 // uykulu pozu, ikisi arası sakin bir bekleyiş hâli (bkz. ic_mascot_idle.xml).
                 Image(
-                    painter = painterResource(R.drawable.ic_mascot_idle),
+                    painter = painterResource(
+                        mascotDrawable(light = R.drawable.ic_mascot_idle, dark = R.drawable.ic_mascot_idle_dark)
+                    ),
                     contentDescription = null,
                     modifier = Modifier.size(64.dp)
                 )
@@ -140,9 +147,9 @@ fun FocusScreen(viewModel: FocusViewModel) {
 @Composable
 private fun PhaseBadge(phase: TimerPhase, label: String) {
     val (tint, textColor) = if (phase == TimerPhase.FOCUS) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) to MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) to (focusBadgeTextColor() ?: MaterialTheme.colorScheme.primary)
     } else {
-        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f) to MaterialTheme.colorScheme.tertiary
+        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f) to (breakBadgeTextColor() ?: MaterialTheme.colorScheme.tertiary)
     }
     Surface(shape = MaterialTheme.shapes.extraLarge, color = tint) {
         Text(
@@ -162,9 +169,9 @@ private fun PhaseBadge(phase: TimerPhase, label: String) {
 @Composable
 private fun PhaseMascot(phase: TimerPhase) {
     val mascotRes = if (phase == TimerPhase.FOCUS) {
-        R.drawable.ic_mascot_focus
+        mascotDrawable(light = R.drawable.ic_mascot_focus, dark = R.drawable.ic_mascot_focus_dark)
     } else {
-        R.drawable.ic_mascot_break
+        mascotDrawable(light = R.drawable.ic_mascot_break, dark = R.drawable.ic_mascot_break_dark)
     }
     Image(
         painter = painterResource(mascotRes),

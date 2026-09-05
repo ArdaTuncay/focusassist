@@ -22,8 +22,14 @@ import com.ardatuncay.focusassist.domain.timer.TimerState
  * (state değişince recomposition ile), animasyon API'si (animateFloatAsState vb.) kullanılmıyor —
  * bu, "buggy olmayan" hedefiyle uyumlu, öngörülebilir bir davranış.
  */
+/**
+ * [secondaryLabel]: halkanın merkezindeki geri sayımın altında gösterilen ikinci satır. GÖREV 7
+ * (design-mockup karşılaştırma turu) öncesinde GEÇERLİ fazı tekrarlıyordu (rozetle aynı metin,
+ * gereksiz) — artık çağıran taraf (FocusScreen) buraya SIRADAKİ fazı ("Sıradaki: Mola" gibi)
+ * geçiyor. Bu composable'ın kendisi hangi metnin geçtiğini bilmiyor/bilmesi gerekmiyor.
+ */
 @Composable
-fun CircularTimerView(state: TimerState, phaseLabel: String, modifier: Modifier = Modifier) {
+fun CircularTimerView(state: TimerState, secondaryLabel: String, modifier: Modifier = Modifier) {
     val remainingSeconds = (state.remainingMillis / 1000).coerceAtLeast(0)
     val minutes = remainingSeconds / 60
     val seconds = remainingSeconds % 60
@@ -73,7 +79,7 @@ fun CircularTimerView(state: TimerState, phaseLabel: String, modifier: Modifier 
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = timeLabel, style = MaterialTheme.typography.displaySmall)
-                Text(text = phaseLabel, style = MaterialTheme.typography.bodyMedium)
+                Text(text = secondaryLabel, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
