@@ -1,5 +1,6 @@
 package com.ardatuncay.focusassist.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ardatuncay.focusassist.R
@@ -30,6 +33,8 @@ import com.ardatuncay.focusassist.domain.billing.SubscriptionStatus
 import com.ardatuncay.focusassist.domain.billing.SubscriptionTier
 import com.ardatuncay.focusassist.domain.intervention.InterventionTone
 import com.ardatuncay.focusassist.domain.theme.ThemePreference
+import com.ardatuncay.focusassist.ui.theme.focusAssistSwitchColors
+import com.ardatuncay.focusassist.ui.theme.selectableRowHighlight
 import java.text.DateFormat
 import java.util.Date
 
@@ -74,7 +79,8 @@ fun SettingsScreen(
                     trailingContent = {
                         Switch(
                             checked = prefs.distractionNudgesEnabled,
-                            onCheckedChange = { viewModel.setNudgesEnabled(it) }
+                            onCheckedChange = { viewModel.setNudgesEnabled(it) },
+                            colors = focusAssistSwitchColors()
                         )
                     }
                 )
@@ -195,32 +201,37 @@ private fun SubscriptionSection(status: SubscriptionStatus, onManageSubscription
     )
 }
 
+/**
+ * GÖREV 3: Ayarlar'daki tüm seçim satırlarının (Ton/Bildirim sıklığı/Görünüm) ortak deseni —
+ * mockup'ta seçili satırın etrafında amber/toprak tonlu bir vurgu arka planı vardı, önceden sadece
+ * dolu radio buton vardı. Şekil `MaterialTheme.shapes.extraSmall` (10dp) — Shape.kt'de tam bu amaç
+ * için tanımlanmış ama daha önce hiç kullanılmamıştı ("Nested seçilebilir satır").
+ */
 @Composable
-private fun ToneRow(tone: InterventionTone, selected: Boolean, onSelect: () -> Unit) {
+private fun SelectableSettingsRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(if (selected) selectableRowHighlight() else Color.Transparent)
             .selectable(selected = selected, onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.Start
     ) {
         RadioButton(selected = selected, onClick = onSelect)
-        Text(tone.displayLabel, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
+        Text(label, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
     }
 }
 
 @Composable
+private fun ToneRow(tone: InterventionTone, selected: Boolean, onSelect: () -> Unit) {
+    SelectableSettingsRow(label = tone.displayLabel, selected = selected, onSelect = onSelect)
+}
+
+@Composable
 private fun ThemeRow(theme: ThemePreference, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.Start
-    ) {
-        RadioButton(selected = selected, onClick = onSelect)
-        Text(theme.displayLabel, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
-    }
+    SelectableSettingsRow(label = theme.displayLabel, selected = selected, onSelect = onSelect)
 }
 
 /** Serbestçe ayarlanabilir süre kontrolü — Tiimo'nun "ayarlanamayan mola" şikayetinden kaçınmak için
@@ -247,17 +258,9 @@ private fun DurationSlider(
 
 @Composable
 private fun CooldownRow(minutes: Int, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.Start
-    ) {
-        RadioButton(selected = selected, onClick = onSelect)
-        Text(
-            stringResource(R.string.settings_cooldown_minutes_format, minutes),
-            modifier = Modifier.padding(start = 8.dp, top = 12.dp)
-        )
-    }
+    SelectableSettingsRow(
+        label = stringResource(R.string.settings_cooldown_minutes_format, minutes),
+        selected = selected,
+        onSelect = onSelect
+    )
 }
