@@ -4,15 +4,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +20,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -40,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -50,10 +51,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.ardatuncay.focusassist.R
 import com.ardatuncay.focusassist.domain.model.Task
 import com.ardatuncay.focusassist.domain.model.TaskStatusEvaluator
 import com.ardatuncay.focusassist.domain.model.TaskUiStatus
+import com.ardatuncay.focusassist.ui.theme.inverseButtonContainerColor
+import com.ardatuncay.focusassist.ui.theme.inverseButtonContentColor
+import com.ardatuncay.focusassist.ui.theme.mascotDrawable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -222,8 +227,27 @@ private fun TaskCompletionCelebration(taskTitle: String, onDismiss: () -> Unit) 
     val focusDot = MaterialTheme.colorScheme.primary
     val breakDot = MaterialTheme.colorScheme.tertiary
 
-    Dialog(onDismissRequest = onDismiss) {
-        Box(contentAlignment = Alignment.Center) {
+    // GÖREV 4: mockup'ta konfeti kartın köşelerine iğnelenmiş değil, kartın ÜSTÜNDEKİ dimmed
+    // arka plana ekranın geneline yayılmış şekilde serpiştirilmiş. Bunu elde etmek için Dialog artık
+    // `usePlatformDefaultWidth = false` ile TAM EKRAN boyutunu alıyor (varsayılan davranışta Dialog
+    // içeriğe sarılır, ekranın tamamını kaplamaz) — konfeti bu tam ekran Box'a göre `BiasAlignment`
+    // ile konumlanıyor, kartın kendi (dinamik) boyutundan TAMAMEN bağımsız.
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // Sabit/statik noktalar — parçacık animasyon sistemi DEĞİL (brief: "sık olmayan bir an").
+            // Kartın üstünde kalsınlar diye Surface'tan ÖNCE çağrılıyor (z-order kartın altına düşer,
+            // üst bölgede zaten kartla çakışmıyorlar).
+            ConfettiDot(focusDot, 9.dp, BiasAlignment(-0.55f, -0.85f))
+            ConfettiDot(breakDot, 7.dp, BiasAlignment(0.4f, -0.92f))
+            ConfettiDot(breakDot, 6.dp, BiasAlignment(0.8f, -0.55f))
+            ConfettiDot(focusDot, 6.dp, BiasAlignment(-0.15f, -0.62f))
+            ConfettiDot(focusDot, 8.dp, BiasAlignment(0.65f, -0.8f))
+
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceVariant
@@ -233,7 +257,12 @@ private fun TaskCompletionCelebration(taskTitle: String, onDismiss: () -> Unit) 
                     modifier = Modifier.padding(horizontal = 22.dp, vertical = 30.dp)
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.ic_mascot_celebration),
+                        painter = painterResource(
+                            mascotDrawable(
+                                light = R.drawable.ic_mascot_celebration,
+                                dark = R.drawable.ic_mascot_celebration_dark
+                            )
+                        ),
                         contentDescription = null,
                         modifier = Modifier.size(84.dp)
                     )
@@ -248,9 +277,16 @@ private fun TaskCompletionCelebration(taskTitle: String, onDismiss: () -> Unit) 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
                     )
+                    // GÖREV 5: mockup'ta bu buton diğer amber CTA'lardan (Başla/Duraklat) KASITLI
+                    // OLARAK farklı — ters kontrast (açık temada siyah zemin + beyaz metin, koyu
+                    // temada beyaz/krem zemin + koyu metin).
                     Button(
                         onClick = onDismiss,
                         shape = MaterialTheme.shapes.extraLarge,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = inverseButtonContainerColor(),
+                            contentColor = inverseButtonContentColor()
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 20.dp)
@@ -259,25 +295,16 @@ private fun TaskCompletionCelebration(taskTitle: String, onDismiss: () -> Unit) 
                     }
                 }
             }
-            // Konfeti kartın ÜSTÜNDE render edilsin diye Surface'tan SONRA çağrılıyor (Box z-order'ı
-            // child sırasına göre) — kartın köşelerine hizalanıp küçük bir ofsetle dışına taşırılıyor,
-            // bu yüzden kartın gerçek (dinamik, içeriğe göre değişen) boyutundan bağımsız çalışıyor.
-            // Sabit/statik noktalar — parçacık animasyon sistemi DEĞİL (brief: "sık olmayan bir an").
-            ConfettiDot(focusDot, 9.dp, Alignment.TopStart, x = 4.dp, y = 10.dp)
-            ConfettiDot(breakDot, 7.dp, Alignment.TopEnd, x = (-10).dp, y = 30.dp)
-            ConfettiDot(focusDot, 6.dp, Alignment.BottomStart, x = 18.dp, y = (-22).dp)
-            ConfettiDot(breakDot, 6.dp, Alignment.BottomEnd, x = (-14).dp, y = (-44).dp)
-            ConfettiDot(focusDot, 8.dp, Alignment.TopEnd, x = (-26).dp, y = (-6).dp)
         }
     }
 }
 
 @Composable
-private fun BoxScope.ConfettiDot(color: Color, size: Dp, alignment: Alignment, x: Dp, y: Dp) {
+private fun ConfettiDot(color: Color, size: Dp, alignment: Alignment) {
     Box(
         modifier = Modifier
-            .align(alignment)
-            .offset(x = x, y = y)
+            .fillMaxSize()
+            .wrapContentSize(alignment)
             .size(size)
             .background(color, shape = CircleShape)
     )
