@@ -3,6 +3,7 @@ package com.ardatuncay.focusassist.ui.tasklist
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,13 +20,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -227,7 +226,18 @@ private fun TaskRow(
                 verticalAlignment = Alignment.Top
             ) {
                 TaskCheckbox(checked = task.isDone, onToggle = onToggle, modifier = Modifier.padding(top = 2.dp))
-                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                        // GÖREV (kullanıcı: "sadece görevlerden ziyade görünüş olarak aynı durmasını
+                        // istiyorum"): mockup'ta karttaki HİÇBİR yerde ikon yok (ne sparkle ne silme).
+                        // Bölme adımı artık ayrı bir IconButton yerine görev metnine dokunularak
+                        // tetikleniyor — kart tamamen ikonsuz kalıyor. testTag aynı isimle buraya
+                        // taşındı (TaskBreakdownFlowRealApiUiTest bozulmasın diye).
+                        .clickable(onClick = onBreakdown)
+                        .testTag("breakdown_button_${task.id}")
+                ) {
                     Text(
                         text = task.title,
                         style = MaterialTheme.typography.bodyLarge.let {
@@ -243,15 +253,6 @@ private fun TaskRow(
                             cachedSteps.forEach { step -> StepChip(text = step.text) }
                         }
                     }
-                }
-                IconButton(
-                    onClick = onBreakdown,
-                    // task.id'ye göre benzersiz: Compose UI testlerinin listede birden fazla görev
-                    // varken (ör. cihazda önceki testlerden kalan görevler) doğru satırı hedefleyebilmesi
-                    // için — bkz. TaskBreakdownFlowRealApiUiTest.
-                    modifier = Modifier.testTag("breakdown_button_${task.id}")
-                ) {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.task_breakdown_cd))
                 }
             }
             if (status == TaskUiStatus.WAITING) {

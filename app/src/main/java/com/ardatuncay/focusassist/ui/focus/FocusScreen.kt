@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -201,11 +200,15 @@ private fun PhaseMascot(phase: TimerPhase) {
 
 /**
  * GÖREV (design-mockup karşılaştırma turu, 2026-09-05): mockup'ta Odak fazında üç kontrol vardı
- * ([duraklat ikonu — daire] [Duraklat pili] [oynat ikonu — daire]) ama uygulamada karşılığı hiç
- * yoktu (tek bir "Odak modunu durdur" butonu). Üç yuvaya da GERÇEK, ayrı bir işlev atandı — hiçbiri
- * dekoratif/işlevsiz değil: sol daire = durdur (mevcut erken-durdurma akışı, DEĞİŞMEDİ), orta pil =
- * duraklat/devam et (yeni, FocusViewModel.pause/resumeTimer), sağ daire = molaya atla (yeni,
- * skipToBreak — kalan süreyi beklemeden doğal tamamlanmayla AYNI yolu izler).
+ * ([duraklat ikonu — daire] [Duraklat pili] [oynat ikonu — daire]). İlk versiyonda bu üç yuvaya
+ * "hiçbiri dekoratif olmasın" diye Durdur/Duraklat/Skip gibi üç FARKLI işlev dağıtılmıştı — ama
+ * kullanıcı "görevlerden ziyade görünüşün aynı olmasını istiyorum" dedi, yani görsel birebirlik
+ * işlev-atama endişesinden önce geliyor. Düzeltme: sol daire artık GERÇEKTEN mockup'taki gibi
+ * duraklat/oynat ikonunu gösteriyor (ikon durum değiştikçe bars↔triangle arasında geçiyor) ve orta
+ * pille AYNI gerçek işlevi (pause/resume) tetikliyor — iki farklı görünümde tek, dürüst bir eylem,
+ * "sahte buton" değil. Sağ daire mockup'ın üçgenine en yakın anlamlı ikonla (SkipNext) molaya atlama
+ * işlevini koruyor. "Durdur" (erken bitirme) mockup'ta bu satırda hiç yoktu — satırın ALTINA, küçük
+ * bir metin bağlantısı olarak taşındı ki üç-öğeli satır görsel olarak mockup'la birebir kalsın.
  */
 @Composable
 private fun FocusControlsRow(
@@ -214,18 +217,26 @@ private fun FocusControlsRow(
     onPauseResume: () -> Unit,
     onSkip: () -> Unit
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RoundIconButton(onClick = onStop) {
-            Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.focus_stop_cd))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RoundIconButton(onClick = onPauseResume) {
+                Icon(
+                    if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                    contentDescription = stringResource(if (isPaused) R.string.focus_resume_cd else R.string.focus_pause_cd)
+                )
+            }
+            Button(onClick = onPauseResume, shape = MaterialTheme.shapes.extraLarge) {
+                Text(stringResource(if (isPaused) R.string.focus_resume else R.string.focus_pause))
+            }
+            RoundIconButton(onClick = onSkip) {
+                Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.focus_skip_to_break_cd))
+            }
         }
-        Button(onClick = onPauseResume, shape = MaterialTheme.shapes.extraLarge) {
-            Text(stringResource(if (isPaused) R.string.focus_resume else R.string.focus_pause))
-        }
-        RoundIconButton(onClick = onSkip) {
-            Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.focus_skip_to_break_cd))
+        TextButton(onClick = onStop, modifier = Modifier.padding(top = 4.dp)) {
+            Text(stringResource(R.string.focus_stop_cd))
         }
     }
 }
