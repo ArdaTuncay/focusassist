@@ -19,7 +19,7 @@ class FocusTimerEngineTest {
         assertEquals(TimerPhase.FOCUS, state.phase)
         assertEquals(25 * 60_000L, state.totalDurationMillis)
         assertEquals(25 * 60_000L, state.remainingMillis)
-        assertEquals(0f, state.progressFraction)
+        assertEquals(1f, state.progressFraction)
         assertFalse(state.isFinished)
     }
 
@@ -45,13 +45,26 @@ class FocusTimerEngineTest {
     }
 
     @Test
-    fun `progressFraction reflects elapsed proportion`() {
+    fun `progressFraction reflects remaining proportion, not elapsed`() {
+        // GÖREV 6 (design-mockup karşılaştırma turu): halka dolu başlayıp süre azaldıkça azalıyor —
+        // elapsed/total DEĞİL, remaining/total. Yarı yarıya simetrik olduğu için asıl yönü kanıtlamak
+        // amacıyla asimetrik bir oran (%80 geçti, %20 kaldı) kullanılıyor.
         val e = engine(focusMinutes = 10)
         val started = e.start()
 
-        val ticked = e.tick(started, elapsedSinceLastTickMillis = 5 * 60_000L) // yarısı geçti
+        val ticked = e.tick(started, elapsedSinceLastTickMillis = 8 * 60_000L) // %80'i geçti, %20 kaldı
 
-        assertEquals(0.5f, ticked.progressFraction, 0.001f)
+        assertEquals(0.2f, ticked.progressFraction, 0.001f)
+    }
+
+    @Test
+    fun `progressFraction is full at start and empty when finished`() {
+        val e = engine(focusMinutes = 10)
+        val started = e.start()
+        val finished = e.tick(started, elapsedSinceLastTickMillis = 10 * 60_000L)
+
+        assertEquals(1f, started.progressFraction, 0.001f)
+        assertEquals(0f, finished.progressFraction, 0.001f)
     }
 
     @Test
