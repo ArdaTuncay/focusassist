@@ -26,6 +26,14 @@ class TaskBreakdownRepository(
     private val cloudProvider: TaskBreakdownProvider?,
     private val localProvider: TaskBreakdownProvider = LocalRuleBreakdownProvider
 ) {
+    /**
+     * GÖREV (design-mockup karşılaştırma turu, 2026-09-05): Görevlerim listesinde mockup'taki gibi
+     * mikro adımları inline çip olarak göstermek için — YENİ bir AI/yerel çağrı TETİKLEMEZ, sadece
+     * daha önce `getBreakdown` ile hesaplanıp önbelleğe yazılmış bir sonuç varsa onu döner, yoksa null.
+     */
+    suspend fun findCached(taskTitle: String): TaskBreakdownResult? =
+        cacheDao.find(normalize(taskTitle))?.toDomain()
+
     suspend fun getBreakdown(taskTitle: String, allowCloud: Boolean = true): TaskBreakdownResult {
         val cacheKey = normalize(taskTitle)
 

@@ -150,7 +150,7 @@ fun FocusAssistNavHost(app: FocusAssistApplication, openFocusRequested: MutableS
             }
             composable(Destination.Tasks.route) {
                 val viewModel: TaskListViewModel = viewModel(
-                    factory = TaskListViewModelFactory(app.taskRepository)
+                    factory = TaskListViewModelFactory(app.taskRepository, app.taskBreakdownRepository)
                 )
                 TaskListScreen(
                     viewModel = viewModel,
