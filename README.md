@@ -1,5 +1,34 @@
 # FocusAssist
 
+## Proje Durumu
+
+**Özet**: Yetişkin ADHD kullanıcıları için Android odaklanma/görev asistanı — kod tarafı (Faz 0-6)
+tamamlandı, gerçek hesap/API anahtarı kurulumu bekleniyor.
+
+**Tamamlanan fazlar (kod tarafı)**:
+- Faz 0 — Teknik doğrulama (UsageStatsManager tabanlı dikkat dağınıklığı algılama, AccessibilityService kullanılmıyor)
+- Faz 1 — Mimari ve iskelet (Room şeması, RevenueCat placeholder, görev CRUD, CI)
+- Faz 2 — AI görev parçalama (bulut LLM + yerel kural motoru fallback, Room önbellek)
+- Faz 3 — Dikkat dağınıklığı ajanı (kullanıcı tanımlı dağıtıcı uygulama listesi, ton/cooldown ayarları)
+- Faz 4 — Zamanlayıcı/UX (dairesel zamanlayıcı, guilt-free tasarım, gerçek pause/resume)
+- Faz 5 — Monetizasyon (RevenueCat soyutlaması, paywall, ücretsiz/premium ayrımı)
+- Faz 6 — Test ve lansman hazırlığı (ASO metni, release imzalama iskeleti, gizlilik politikası)
+
+Ayrıca: Claude Design mockup'ıyla piksel/davranış düzeyinde birebir örtüşen bir marka teması
+(renk/tipografi/şekil sistemi, maskot "Kütük") ve Görevlerim ekranının mockup'a göre yeniden
+tasarımı da tamamlandı — bkz. `CLAUDE.md`.
+
+**Hâlâ açık olanlar** (tam liste: `docs/launch-checklist.md`):
+- RevenueCat hesabı + Play Console kurulumu, gerçek ürün/entitlement tanımı
+- Gerçek Anthropic API anahtarı (şu an test/doğrulama amacıyla ücretsiz Gemini aktif)
+- Fiziksel cihazda güvenilir pil tüketimi ölçümü (USB'ye bağlı ölçümler şarj nedeniyle geçersiz çıktı)
+- Küçük arayüz cilası (ör. Görevlerim ekranının boş durum illüstrasyonu gibi eksikler)
+
+> Bu proje şu an aktif geliştirmede değil. İstenildiğinde `CLAUDE.md` (kararlar/geçmiş) ve
+> `roadmap.md` (plan) okunarak kaldığı yerden devam edilebilir.
+
+---
+
 Yetişkin ADHD kullanıcıları için göreve başlama paralizisi ve dikkat dağınıklığına odaklanan bir
 üretkenlik asistanı (Android). Proje bağlamı ve kararlar için `CLAUDE.md`, ürün/pazar bağlamı için
 `research-report.md`, plan için `roadmap.md`.
