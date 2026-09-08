@@ -7,6 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** [CloudProviderFactory] — hangi sağlayıcının, hangi koşullarda oluşturulduğunu doğrular. */
+// Not: bu dosyadaki "sk-ant-something" / "gemini-key" gibi string'ler GERÇEK API anahtarı DEĞİL —
+// sadece "boş mu, değil mi" mantığını test etmek için kullanılan sahte/placeholder değerlerdir.
 class CloudProviderConfigTest {
 
     @Test
