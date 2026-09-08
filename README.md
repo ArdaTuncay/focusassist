@@ -24,8 +24,8 @@ tasarımı da tamamlandı — bkz. `CLAUDE.md`.
 - Fiziksel cihazda güvenilir pil tüketimi ölçümü (USB'ye bağlı ölçümler şarj nedeniyle geçersiz çıktı)
 - Küçük arayüz cilası (ör. Görevlerim ekranının boş durum illüstrasyonu gibi eksikler)
 
-> Bu proje şu an aktif geliştirmede değil. İstenildiğinde `CLAUDE.md` (kararlar/geçmiş) ve
-> `roadmap.md` (plan) okunarak kaldığı yerden devam edilebilir.
+> v1 kod tamamlandı; yayına alma (Play Console kaydı, RevenueCat entegrasyonu) adımları bekleniyor.
+> Kaldığı yerden devam etmek için `CLAUDE.md` (kararlar/geçmiş) ve `roadmap.md` (plan) yeterli.
 
 ---
 
