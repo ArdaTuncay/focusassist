@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
+import java.util.Locale
 
 /** Room'a bağımlı olmayan, bellekte tutan sahte DAO — saf JVM unit testi için. */
 private class FakeCacheDao : TaskBreakdownCacheDao {
@@ -52,6 +53,20 @@ class TaskBreakdownRepositoryTest {
         repository.getBreakdown("  bulaşıkları YIKA  ") // trim + lowercase sonrası aynı anahtar
 
         assertEquals(1, cloudProvider.callCount)
+    }
+
+    @Test
+    fun `cached Turkish titles are readable after a device language change`() = runTest {
+        val original = Locale.getDefault()
+        val repository = TaskBreakdownRepository(FakeCacheDao(), CountingProvider(result = cloudResult))
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr"))
+            repository.getBreakdown("İş planı")
+            Locale.setDefault(Locale.US)
+            assertEquals(cloudResult, repository.findCached("  İŞ PLANI  "))
+        } finally {
+            Locale.setDefault(original)
+        }
     }
 
     @Test
