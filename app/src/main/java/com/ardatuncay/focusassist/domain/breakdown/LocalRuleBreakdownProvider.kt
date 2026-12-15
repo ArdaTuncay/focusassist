@@ -1,7 +1,5 @@
 package com.ardatuncay.focusassist.domain.breakdown
 
-import java.util.Locale
-
 /**
  * İnternet yokken veya bulut çağrısı başarısız olduğunda devreye giren, kalıp-tabanlı offline
  * fallback (roadmap.md Faz 2). Basit anahtar kelime eşleştirmesiyle görevi 6 kategoriden birine
@@ -17,7 +15,7 @@ object LocalRuleBreakdownProvider : TaskBreakdownProvider {
     }
 
     private fun categorize(taskTitle: String): Category {
-        val normalized = taskTitle.lowercase(Locale.getDefault())
+        val normalized = normalizeTaskTitle(taskTitle)
         return Category.entries.firstOrNull { category ->
             category.keywords.any { keyword -> normalized.contains(keyword) }
         } ?: Category.GENERIC

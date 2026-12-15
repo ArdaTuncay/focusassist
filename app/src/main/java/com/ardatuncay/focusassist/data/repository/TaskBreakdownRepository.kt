@@ -7,8 +7,8 @@ import com.ardatuncay.focusassist.data.local.entity.toEntity
 import com.ardatuncay.focusassist.domain.breakdown.LocalRuleBreakdownProvider
 import com.ardatuncay.focusassist.domain.breakdown.TaskBreakdownProvider
 import com.ardatuncay.focusassist.domain.breakdown.TaskBreakdownResult
+import com.ardatuncay.focusassist.domain.breakdown.normalizeTaskTitle
 import kotlinx.coroutines.CancellationException
-import java.util.Locale
 
 /**
  * Sıra: önbellek -> bulut sağlayıcı (varsa VE erişim izni varsa) -> yerel kural motoru. Bulut çağrısı
@@ -32,10 +32,10 @@ class TaskBreakdownRepository(
      * daha önce `getBreakdown` ile hesaplanıp önbelleğe yazılmış bir sonuç varsa onu döner, yoksa null.
      */
     suspend fun findCached(taskTitle: String): TaskBreakdownResult? =
-        cacheDao.find(normalize(taskTitle))?.toDomain()
+        cacheDao.find(normalizeTaskTitle(taskTitle))?.toDomain()
 
     suspend fun getBreakdown(taskTitle: String, allowCloud: Boolean = true): TaskBreakdownResult {
-        val cacheKey = normalize(taskTitle)
+        val cacheKey = normalizeTaskTitle(taskTitle)
 
         cacheDao.find(cacheKey)?.let { cached ->
             return cached.toDomain()
@@ -57,8 +57,6 @@ class TaskBreakdownRepository(
         cacheDao.upsert(result.toEntity(cacheKey))
         return result
     }
-
-    private fun normalize(taskTitle: String) = taskTitle.trim().lowercase(Locale.getDefault())
 
     companion object {
         private const val TAG = "FocusAssist/TaskBreakdownRepository"

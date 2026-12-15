@@ -1,5 +1,12 @@
 package com.ardatuncay.focusassist.domain.breakdown
 
+import java.util.Locale
+
+private val taskTitleLocale = Locale.forLanguageTag("tr")
+
+// Önbellek ve Türkçe kurallar, cihaz dilinden bağımsız olarak I/ı ve İ/i eşleşmelerini korur.
+internal fun normalizeTaskTitle(title: String): String = title.trim().lowercase(taskTitleLocale)
+
 /**
  * Bir görevi somut mikro adımlara bölen kaynak soyutlaması. Bulut LLM (ClaudeTaskBreakdownProvider)
  * ve yerel kural motoru (LocalRuleBreakdownProvider) aynı arayüzü uygular; ileride farklı bir LLM

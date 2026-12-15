@@ -8,6 +8,12 @@ import org.junit.Test
 class LocalRuleBreakdownProviderTest {
 
     @Test
+    fun `uppercase Turkish shopping keyword matches the lowercase template`() = runTest {
+        val expected = LocalRuleBreakdownProvider.breakDown("alışveriş yap")
+        assertEquals(expected, LocalRuleBreakdownProvider.breakDown("ALIŞVERİŞ YAP"))
+    }
+
+    @Test
     fun `cleaning keyword returns cleaning template`() = runTest {
         val result = LocalRuleBreakdownProvider.breakDown("Mutfağı temizle")
 
